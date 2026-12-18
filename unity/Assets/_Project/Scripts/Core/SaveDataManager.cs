@@ -19,12 +19,14 @@ namespace HamsterPusher.Core
         public int bestRushStreak;
         public long lastSavedUtcTicks;
         public bool isMuted;
+        public bool coinReflectionEnabled = true;
     }
 
     public class SaveDataManager : MonoBehaviour
     {
         [SerializeField] private GameSessionState sessionState;
         [SerializeField] private ProceduralAudioManager audioManager;
+        [SerializeField] private VisualSettingsManager visualSettingsManager;
         [SerializeField] private float autoSaveIntervalSeconds = 10f;
 
         private string _savePath;
@@ -116,6 +118,11 @@ namespace HamsterPusher.Core
                 {
                     audioManager.SetMuted(data.isMuted);
                 }
+
+                if (visualSettingsManager != null)
+                {
+                    visualSettingsManager.SetCoinReflectionEnabled(data.coinReflectionEnabled);
+                }
             }
             catch (Exception ex)
             {
@@ -141,7 +148,8 @@ namespace HamsterPusher.Core
                     totalJpcTriggered = sessionState.TotalJpcTriggered,
                     bestRushStreak = sessionState.BestRushStreak,
                     lastSavedUtcTicks = DateTime.UtcNow.Ticks,
-                    isMuted = audioManager != null && audioManager.IsMuted
+                    isMuted = audioManager != null && audioManager.IsMuted,
+                    coinReflectionEnabled = visualSettingsManager == null || visualSettingsManager.CoinReflectionEnabled
                 };
 
                 string json = JsonUtility.ToJson(data, true);

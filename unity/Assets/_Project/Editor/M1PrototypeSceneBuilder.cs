@@ -176,6 +176,7 @@ namespace HamsterPusher.Editor
             var coinPool = managersRoot.AddComponent<CoinPool>();
             var densityOptimizer = managersRoot.AddComponent<CoinDensityOptimizer>();
             var audioManager = managersRoot.AddComponent<ProceduralAudioManager>();
+            var visualSettingsManager = managersRoot.AddComponent<VisualSettingsManager>();
             var saveDataManager = managersRoot.AddComponent<SaveDataManager>();
             var recoveryManager = managersRoot.AddComponent<CoinRecoveryManager>();
             var lotteryController = managersRoot.AddComponent<DanceLotteryController>();
@@ -232,7 +233,7 @@ namespace HamsterPusher.Editor
             // Cabinet Accent Point Lights (warm field gleam + hamster stage spotlight) + OnAwake ReflectionProbe for metallic coins
             CreateCabinetAccentLight("FieldWarmLight", machineRoot.transform, new Vector3(0f, 3.2f, -0.4f), new Color(1.0f, 0.92f, 0.76f), intensity: 4.5f, range: 9.0f);
             CreateCabinetAccentLight("StageSpotLight", machineRoot.transform, new Vector3(0f, 4.4f, 1.9f), new Color(1.0f, 0.96f, 0.88f), intensity: 3.8f, range: 7.5f);
-            CreateCabinetReflectionProbe(machineRoot.transform, new Vector3(0f, 2.0f, 0.4f));
+            var cabinetReflectionProbe = CreateCabinetReflectionProbe(machineRoot.transform, new Vector3(0f, 2.0f, 0.4f));
 
             // Hamster Actor on top of the rear dance stage:
             // Prefer user's custom 3D/2D Prefab (Hamster_Custom.prefab) if present; otherwise build placeholder.
@@ -343,6 +344,13 @@ namespace HamsterPusher.Editor
 
             SetField(saveDataManager, "sessionState", sessionState);
             SetField(saveDataManager, "audioManager", audioManager);
+            SetField(saveDataManager, "visualSettingsManager", visualSettingsManager);
+
+            matCoinNormal = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/Mat_CoinNormal.mat");
+            matCoinHigh = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/Mat_CoinHighValue.mat");
+            SetField(visualSettingsManager, "normalCoinMaterial", matCoinNormal);
+            SetField(visualSettingsManager, "highValueCoinMaterial", matCoinHigh);
+            SetField(visualSettingsManager, "cabinetReflectionProbe", cabinetReflectionProbe);
 
             SetField(recoveryManager, "sessionState", sessionState);
             SetField(recoveryManager, "saveDataManager", saveDataManager);
@@ -380,6 +388,7 @@ namespace HamsterPusher.Editor
             SetField(debugHud, "saveDataManager", saveDataManager);
             SetField(debugHud, "recoveryManager", recoveryManager);
             SetField(debugHud, "audioManager", audioManager);
+            SetField(debugHud, "visualSettingsManager", visualSettingsManager);
 
             // Unused variable suppression
             _ = hamsterStage;
@@ -711,7 +720,7 @@ namespace HamsterPusher.Editor
             l.shadows = LightShadows.None;
         }
 
-        private static void CreateCabinetReflectionProbe(Transform parent, Vector3 pos)
+        private static ReflectionProbe CreateCabinetReflectionProbe(Transform parent, Vector3 pos)
         {
             var go = new GameObject("CabinetReflectionProbe");
             go.transform.SetParent(parent);
@@ -722,6 +731,7 @@ namespace HamsterPusher.Editor
             probe.resolution = 128;
             probe.size = new Vector3(12f, 10f, 12f);
             probe.intensity = 1.25f;
+            return probe;
         }
 
         private static GameObject BuildArcadeLauncherNozzle(Transform parent, Material matChrome, Material matGold, Material matAccent)

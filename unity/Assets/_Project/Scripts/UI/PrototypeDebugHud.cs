@@ -17,6 +17,7 @@ namespace HamsterPusher.UI
         [SerializeField] private SaveDataManager saveDataManager;
         [SerializeField] private CoinRecoveryManager recoveryManager;
         [SerializeField] private ProceduralAudioManager audioManager;
+        [SerializeField] private VisualSettingsManager visualSettingsManager;
 
         [Header("Display Mode")]
         [SerializeField] private bool showDebugPanelOnStart = false;
@@ -135,8 +136,8 @@ namespace HamsterPusher.UI
                 ? Mathf.Clamp(Screen.height * 0.66f, 390f, 540f)
                 : Mathf.Clamp(Screen.height * 0.30f, 185f, 240f);
             float rightH = _showDebugPanel
-                ? Mathf.Clamp(Screen.height * 0.80f, 470f, 620f)
-                : Mathf.Clamp(Screen.height * 0.34f, 210f, 270f);
+                ? Mathf.Clamp(Screen.height * 0.84f, 500f, 650f)
+                : Mathf.Clamp(Screen.height * 0.39f, 240f, 305f);
 
             _leftPanelRect = new Rect(margin, margin, panelW, leftH);
             _rightPanelRect = new Rect(Screen.width - panelW - margin, margin, panelW, rightH);
@@ -245,6 +246,16 @@ namespace HamsterPusher.UI
                 if (recoveryManager != null && sessionState.PlayerCoins < recoveryManager.AutoRecoverCap)
                 {
                     GUILayout.Label($"自然回復まで: {Mathf.CeilToInt(recoveryManager.SecondsUntilNextRecover)}秒", _labelStyle);
+                }
+            }
+
+            if (visualSettingsManager != null)
+            {
+                string reflLabel = visualSettingsManager.CoinReflectionEnabled ? "メダル反射: ON" : "メダル反射: OFF";
+                if (GUILayout.Button(reflLabel, _buttonStyle, GUILayout.Height(28)))
+                {
+                    visualSettingsManager.ToggleCoinReflection();
+                    saveDataManager?.Save();
                 }
             }
 
