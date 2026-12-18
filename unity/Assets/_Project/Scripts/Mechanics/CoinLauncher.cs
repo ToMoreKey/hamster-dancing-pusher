@@ -123,9 +123,9 @@ namespace HamsterPusher.Mechanics
 
             Vector3 spawnPos = nozzleVisual != null ? nozzleVisual.position : transform.position;
             Quaternion spawnRot = Quaternion.Euler(
-                Random.Range(65f, 85f),
-                Random.Range(-15f, 15f),
-                Random.Range(-10f, 10f)
+                Random.Range(86f, 94f),
+                Random.Range(-6f, 6f),
+                Random.Range(-15f, 15f)
             );
 
             Vector3 velocity = config.launchVelocity + new Vector3(
