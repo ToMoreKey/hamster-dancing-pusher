@@ -12,6 +12,7 @@ namespace HamsterPusher.UI
         [SerializeField] private CoinPayoutShooter payoutShooter;
         [SerializeField] private CoinDensityOptimizer densityOptimizer;
         [SerializeField] private DanceLotteryController lotteryController;
+        [SerializeField] private JpcRushController jpcRushController;
 
         private static Rect _leftPanelRect;
         private static Rect _rightPanelRect;
@@ -24,6 +25,8 @@ namespace HamsterPusher.UI
         private GUIStyle _headerStyle;
         private GUIStyle _labelStyle;
         private GUIStyle _bannerStyle;
+        private GUIStyle _rushTitleStyle;
+        private GUIStyle _rushSubStyle;
         private GUIStyle _buttonStyle;
         private GUIStyle _seedBadgeStyle;
 
@@ -79,6 +82,22 @@ namespace HamsterPusher.UI
                 normal = { textColor = new Color(1f, 0.95f, 0.55f) }
             };
 
+            _rushTitleStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.RoundToInt(24f * scale),
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = new Color(1f, 0.92f, 0.25f) }
+            };
+
+            _rushSubStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.RoundToInt(17f * scale),
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = Color.white }
+            };
+
             _buttonStyle = new GUIStyle(GUI.skin.button)
             {
                 fontSize = Mathf.RoundToInt(15f * scale),
@@ -99,14 +118,19 @@ namespace HamsterPusher.UI
 
             float margin = 16f;
             float panelW = Mathf.Clamp(Screen.width * 0.24f, 260f, 380f);
-            float leftH = Mathf.Clamp(Screen.height * 0.58f, 340f, 480f);
-            float rightH = Mathf.Clamp(Screen.height * 0.72f, 410f, 560f);
+            float leftH = Mathf.Clamp(Screen.height * 0.66f, 390f, 540f);
+            float rightH = Mathf.Clamp(Screen.height * 0.74f, 430f, 580f);
 
             _leftPanelRect = new Rect(margin, margin, panelW, leftH);
             _rightPanelRect = new Rect(Screen.width - panelW - margin, margin, panelW, rightH);
 
             DrawLeftPanel(_leftPanelRect);
             DrawRightPanel(_rightPanelRect);
+
+            if (jpcRushController != null && jpcRushController.IsRushActive)
+            {
+                DrawJpcRushBanner();
+            }
 
             float guideW = Mathf.Min(Screen.width * 0.52f, 640f);
             float guideH = 38f;
@@ -117,7 +141,7 @@ namespace HamsterPusher.UI
         private void DrawLeftPanel(Rect rect)
         {
             GUILayout.BeginArea(rect, _boxStyle);
-            GUILayout.Label("HAMSTER DANCING (M2)", _headerStyle);
+            GUILayout.Label("HAMSTER DANCING (M3)", _headerStyle);
             GUILayout.Space(4);
 
             if (sessionState != null)
@@ -153,13 +177,44 @@ namespace HamsterPusher.UI
                 }
                 GUILayout.EndHorizontal();
 
-                if (GUILayout.Button("Force JPC (黄金ポーズ)", _buttonStyle, GUILayout.Height(32)))
+                if (GUILayout.Button("Force JPC (収穫ラッシュ)", _buttonStyle, GUILayout.Height(32)))
                 {
                     lotteryController.EnqueueDebugTicket(DanceOutcomeType.JpcTrigger);
+                }
+
+                if (jpcRushController != null)
+                {
+                    if (GUILayout.Button("Start JPC + 次回おかわり確定", _buttonStyle, GUILayout.Height(32)))
+                    {
+                        jpcRushController.ArmGuaranteedRevivalForTest();
+                        if (!jpcRushController.IsRushActive)
+                        {
+                            jpcRushController.StartRush();
+                        }
+                    }
                 }
             }
 
             GUILayout.EndArea();
+        }
+
+        private void DrawJpcRushBanner()
+        {
+            float bannerW = Mathf.Clamp(Screen.width * 0.46f, 420f, 680f);
+            float bannerH = 82f;
+            Rect rect = new Rect((Screen.width - bannerW) * 0.5f, 14f, bannerW, bannerH);
+
+            Color prevBg = GUI.backgroundColor;
+            GUI.backgroundColor = jpcRushController.CurrentPhase == JpcRushController.RushPhase.JpAwarded
+                ? Color.HSVToRGB((Time.time * 1.2f) % 1f, 0.85f, 1f)
+                : new Color(0.18f, 0.08f, 0.30f, 0.92f);
+
+            GUILayout.BeginArea(rect, _boxStyle);
+            GUILayout.Label(jpcRushController.RushHeadline, _rushTitleStyle);
+            GUILayout.Label(jpcRushController.RushSubline, _rushSubStyle);
+            GUILayout.EndArea();
+
+            GUI.backgroundColor = prevBg;
         }
 
         private void DrawReserveSeedRow()
@@ -207,7 +262,7 @@ namespace HamsterPusher.UI
             {
                 GUILayout.Label($"COINS: {sessionState.PlayerCoins:N0}", _labelStyle);
                 GUILayout.Label($"IN: {sessionState.TotalInsertedCoins} / WIN: {sessionState.TotalWonCoins}", _labelStyle);
-                GUILayout.Label($"DANCES: {sessionState.TotalDancesCompleted}", _labelStyle);
+                GUILayout.Label($"DANCES: {sessionState.TotalDancesCompleted} / BEST RUSH: {sessionState.BestRushStreak}連", _labelStyle);
             }
 
             if (coinPool != null)

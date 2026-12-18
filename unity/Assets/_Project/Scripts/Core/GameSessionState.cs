@@ -24,6 +24,8 @@ namespace HamsterPusher.Core
         public int TotalWonCoins { get; private set; }
         public int TotalChuckerHits { get; private set; }
         public int TotalDancesCompleted { get; private set; }
+        public int TotalJpcTriggered { get; private set; }
+        public int BestRushStreak { get; private set; }
 
         public event Action OnStateChanged;
         public event Action<LotteryTicket> OnTicketEnqueued;
@@ -106,6 +108,29 @@ namespace HamsterPusher.Core
         {
             TotalDancesCompleted++;
             OnStateChanged?.Invoke();
+        }
+
+        public void NotifyJpcTriggered()
+        {
+            TotalJpcTriggered++;
+            OnStateChanged?.Invoke();
+        }
+
+        public void RecordRushStreak(int streak)
+        {
+            if (streak > BestRushStreak)
+            {
+                BestRushStreak = streak;
+                OnStateChanged?.Invoke();
+            }
+        }
+
+        public int ConsumeProgressiveJp()
+        {
+            int awarded = Mathf.Max(0, Mathf.FloorToInt(ProgressiveJp));
+            ProgressiveJp = initialProgressiveJp;
+            OnStateChanged?.Invoke();
+            return awarded;
         }
     }
 }

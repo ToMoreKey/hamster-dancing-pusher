@@ -27,7 +27,7 @@ namespace HamsterPusher.Editor
         private const int LayerStage = 10;
         private const int LayerTrigger = 11;
 
-        [MenuItem("HamsterPusher/Setup M1-M2 Prototype Scene")]
+        [MenuItem("HamsterPusher/Setup M1-M3 Prototype Scene")]
         public static void BuildM1Prototype()
         {
             EnsureFolders();
@@ -71,6 +71,9 @@ namespace HamsterPusher.Editor
             var danceConfig = LoadOrCreateAsset<DanceLotteryConfig>(ConfigDir + "/DanceLotteryConfig.asset");
             EditorUtility.SetDirty(danceConfig);
 
+            var jpcConfig = LoadOrCreateAsset<JpcRushConfig>(ConfigDir + "/JpcRushConfig.asset");
+            EditorUtility.SetDirty(jpcConfig);
+
             // 4. Procedural 16-segment Coin Mesh & Prefabs
             var coinMesh = CreateOrUpdateCoinMesh(MeshDir + "/CoinMesh_16Seg.asset", radius: 0.28f, height: 0.085f, segments: 16);
             var normalCoinPrefab = CreateCoinPrefab(PrefabDir + "/Coin_Normal.prefab", coinMesh, matCoinNormal, pmCoin, 1, false, 1.0f);
@@ -110,6 +113,7 @@ namespace HamsterPusher.Editor
             var coinPool = managersRoot.AddComponent<CoinPool>();
             var densityOptimizer = managersRoot.AddComponent<CoinDensityOptimizer>();
             var lotteryController = managersRoot.AddComponent<DanceLotteryController>();
+            var jpcRushController = managersRoot.AddComponent<JpcRushController>();
             var debugHud = managersRoot.AddComponent<PrototypeDebugHud>();
 
             var coinContainer = new GameObject("CoinPoolContainer");
@@ -147,6 +151,10 @@ namespace HamsterPusher.Editor
                 machineRoot.transform,
                 new Vector3(0f, 2.83f, 3.20f),
                 matHamsterFur, matHamsterBelly, matHamsterDark, matHamsterPink, matGold, matMirrorBall);
+
+            // JPC Disco Point Lights (activated during Harvest Rush)
+            var discoLightL = CreateDiscoLight("JpcDiscoLight_L", machineRoot.transform, new Vector3(-1.4f, 4.4f, 2.7f), new Color(1f, 0.3f, 0.8f));
+            var discoLightR = CreateDiscoLight("JpcDiscoLight_R", machineRoot.transform, new Vector3(1.4f, 4.4f, 2.7f), new Color(0.2f, 0.9f, 1f));
 
             // Side Walls (leave front side-out gaps near z = -2.5..-1.4)
             CreateBox("SideWall_Left_Rear", machineRoot.transform,
@@ -213,6 +221,7 @@ namespace HamsterPusher.Editor
             pusherConfig = AssetDatabase.LoadAssetAtPath<PusherConfig>(ConfigDir + "/PusherConfig.asset");
             coinConfig = AssetDatabase.LoadAssetAtPath<CoinPhysicsConfig>(ConfigDir + "/CoinPhysicsConfig.asset");
             danceConfig = AssetDatabase.LoadAssetAtPath<DanceLotteryConfig>(ConfigDir + "/DanceLotteryConfig.asset");
+            jpcConfig = AssetDatabase.LoadAssetAtPath<JpcRushConfig>(ConfigDir + "/JpcRushConfig.asset");
             var normalCoinGo = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/Coin_Normal.prefab");
             var highCoinGo = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/Coin_HighValue.prefab");
             normalCoinPrefab = normalCoinGo != null ? normalCoinGo.GetComponent<CoinEntity>() : null;
@@ -252,12 +261,22 @@ namespace HamsterPusher.Editor
             SetField(lotteryController, "sessionState", sessionState);
             SetField(lotteryController, "payoutShooter", payoutShooter);
             SetField(lotteryController, "hamsterActor", hamsterActor);
+            SetField(lotteryController, "jpcRushController", jpcRushController);
+
+            SetField(jpcRushController, "config", jpcConfig);
+            SetField(jpcRushController, "sessionState", sessionState);
+            SetField(jpcRushController, "payoutShooter", payoutShooter);
+            SetField(jpcRushController, "hamsterActor", hamsterActor);
+            SetField(jpcRushController, "mainCamera", cam);
+            SetField(jpcRushController, "mainDirectionalLight", light);
+            SetObjectArrayField(jpcRushController, "jpcDiscoLights", new Object[] { discoLightL, discoLightR });
 
             SetField(debugHud, "sessionState", sessionState);
             SetField(debugHud, "coinPool", coinPool);
             SetField(debugHud, "payoutShooter", payoutShooter);
             SetField(debugHud, "densityOptimizer", densityOptimizer);
             SetField(debugHud, "lotteryController", lotteryController);
+            SetField(debugHud, "jpcRushController", jpcRushController);
 
             // Unused variable suppression
             _ = hamsterStage;
@@ -269,12 +288,26 @@ namespace HamsterPusher.Editor
             RegisterSceneInBuildSettings(ScenePath);
             AssetDatabase.SaveAssets();
 
-            Debug.Log("[HamsterPusher] M1-M2 Prototype scene and assets created successfully at: " + ScenePath);
+            Debug.Log("[HamsterPusher] M1-M3 Prototype scene and assets created successfully at: " + ScenePath);
             EditorUtility.DisplayDialog(
-                "M1-M2 Prototype Setup Complete",
-                "M1-M2 プロトタイプ（2段プッシャー＋仮ハムスターダンス抽選ループ）の生成が完了しました。\nPlay ボタンでチャッカー通過→自動ダンス抽選→物理払い出しを確認できます！",
+                "M1-M3 Prototype Setup Complete",
+                "M1-M3 プロトタイプ（2段プッシャー＋ダンス抽選＋継続型JPC「ひまわりの種・収穫ラッシュ」）の生成が完了しました！\nPlay 後に「Start JPC + 次回おかわり確定」ボタンですぐ JPC 演出を確認できます。",
                 "OK"
             );
+        }
+
+        private static Light CreateDiscoLight(string name, Transform parent, Vector3 pos, Color color)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent);
+            go.transform.position = pos;
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.range = 10f;
+            l.intensity = 6f;
+            l.color = color;
+            l.enabled = false;
+            return l;
         }
 
         private static PlaceholderHamsterActor BuildPlaceholderHamster(

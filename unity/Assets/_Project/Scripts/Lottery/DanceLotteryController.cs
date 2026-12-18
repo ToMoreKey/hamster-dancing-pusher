@@ -21,6 +21,7 @@ namespace HamsterPusher.Lottery
         [SerializeField] private GameSessionState sessionState;
         [SerializeField] private CoinPayoutShooter payoutShooter;
         [SerializeField] private PlaceholderHamsterActor hamsterActor;
+        [SerializeField] private JpcRushController jpcRushController;
 
         public LotteryPhase CurrentPhase { get; private set; } = LotteryPhase.Idle;
         public LotteryTicket? CurrentTicket { get; private set; }
@@ -31,6 +32,7 @@ namespace HamsterPusher.Lottery
         private void Update()
         {
             if (CurrentPhase != LotteryPhase.Idle || sessionState == null) return;
+            if (jpcRushController != null && jpcRushController.IsRushActive) return;
 
             if (sessionState.TryDequeueLotteryTicket(out var nextTicket))
             {
@@ -98,12 +100,29 @@ namespace HamsterPusher.Lottery
                 hamsterActor.SetState(MapOutcomeToActorState(ticket.Outcome));
             }
 
-            if (ticket.PayoutCoins > 0 && payoutShooter != null)
+            if (ticket.Outcome == DanceOutcomeType.JpcTrigger && jpcRushController != null)
             {
-                payoutShooter.EnqueuePayout(ticket.PayoutCoins);
-            }
+                LastResultBanner = "黄金の決めポーズ！JPC突入！";
+                yield return new WaitForSeconds(poseDuration * 0.7f);
 
-            yield return new WaitForSeconds(poseDuration);
+                // Launch Harvest Rush and wait until it completes
+                Coroutine rushRoutine = jpcRushController.StartRush();
+                if (rushRoutine != null)
+                {
+                    yield return rushRoutine;
+                }
+
+                LastResultBanner = $"収穫ラッシュ完了 (+{jpcRushController.TotalRushPayout:N0}枚)";
+            }
+            else
+            {
+                if (ticket.PayoutCoins > 0 && payoutShooter != null)
+                {
+                    payoutShooter.EnqueuePayout(ticket.PayoutCoins);
+                }
+
+                yield return new WaitForSeconds(poseDuration);
+            }
 
             // クールダウン
             CurrentPhase = LotteryPhase.Cooldown;
