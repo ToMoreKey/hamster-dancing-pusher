@@ -39,6 +39,11 @@ namespace HamsterPusher.Editor
                         importer.alphaIsTransparency = true;
                         changed = true;
                     }
+                    if (!Mathf.Approximately(importer.spritePixelsPerUnit, 512f))
+                    {
+                        importer.spritePixelsPerUnit = 512f;
+                        changed = true;
+                    }
                     if (changed) importer.SaveAndReimport();
                 }
             }
@@ -53,8 +58,8 @@ namespace HamsterPusher.Editor
 
             var visualRoot = new GameObject("VisualRoot");
             visualRoot.transform.SetParent(root.transform);
-            visualRoot.transform.localPosition = new Vector3(0f, 0.95f, 0f);
-            visualRoot.transform.localScale = Vector3.one * 1.45f;
+            visualRoot.transform.localPosition = new Vector3(0f, 1.05f, 0f);
+            visualRoot.transform.localScale = Vector3.one * 1.15f;
 
             var sr = visualRoot.AddComponent<SpriteRenderer>();
             sr.sprite = idle != null ? idle : dance;
