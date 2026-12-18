@@ -88,12 +88,12 @@ namespace HamsterPusher.Editor
             var cam = camGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.08f, 0.10f, 0.15f);
-            cam.fieldOfView = 44f;
+            cam.fieldOfView = 46f;
             cam.nearClipPlane = 0.2f;
             cam.farClipPlane = 100f;
             camGo.AddComponent<AudioListener>();
-            camGo.transform.position = new Vector3(0f, 5.6f, -7.2f);
-            camGo.transform.rotation = Quaternion.Euler(33f, 0f, 0f);
+            camGo.transform.position = new Vector3(0f, 5.8f, -8.8f);
+            camGo.transform.rotation = Quaternion.Euler(26f, 0f, 0f);
 
             // Lighting
             var lightGo = new GameObject("Directional Light");
@@ -135,25 +135,25 @@ namespace HamsterPusher.Editor
 
             // Backboard (Front face at z = +2.6, bottom at y = 0.69 right above 1st tier pusher)
             CreateBox("Backboard", machineRoot.transform,
-                new Vector3(0f, 1.84f, 2.75f), new Vector3(4.8f, 2.30f, 0.3f),
+                new Vector3(0f, 1.62f, 2.75f), new Vector3(4.8f, 1.86f, 0.3f),
                 matWall, pmStage, LayerStage);
 
             var hamsterStage = CreateBox("HamsterDanceStage_Placeholder", machineRoot.transform,
-                new Vector3(0f, 3.15f, 3.35f), new Vector3(3.8f, 0.35f, 1.6f),
+                new Vector3(0f, 2.68f, 3.35f), new Vector3(3.8f, 0.30f, 1.6f),
                 matHamsterStage, pmStage, LayerStage);
 
-            // Procedural 3D Placeholder Hamster on top of the rear dance stage
+            // Procedural 3D Placeholder Hamster on top of the rear dance stage (clearly visible in frame)
             var hamsterActor = BuildPlaceholderHamster(
                 machineRoot.transform,
-                new Vector3(0f, 3.33f, 3.25f),
+                new Vector3(0f, 2.83f, 3.20f),
                 matHamsterFur, matHamsterBelly, matHamsterDark, matHamsterPink, matGold, matMirrorBall);
 
             // Side Walls (leave front side-out gaps near z = -2.5..-1.4)
             CreateBox("SideWall_Left_Rear", machineRoot.transform,
-                new Vector3(-2.35f, 1.40f, 0.70f), new Vector3(0.3f, 3.0f, 4.2f),
+                new Vector3(-2.35f, 1.25f, 0.70f), new Vector3(0.3f, 2.7f, 4.2f),
                 matWall, pmStage, LayerStage);
             CreateBox("SideWall_Right_Rear", machineRoot.transform,
-                new Vector3(2.35f, 1.40f, 0.70f), new Vector3(0.3f, 3.0f, 4.2f),
+                new Vector3(2.35f, 1.25f, 0.70f), new Vector3(0.3f, 2.7f, 4.2f),
                 matWall, pmStage, LayerStage);
 
             // Front Side-Out Deflectors (low rails near front corners)
@@ -199,14 +199,14 @@ namespace HamsterPusher.Editor
             // Coin Launcher (Top swinging nozzle positioned right in front of backboard above 1st tier)
             var launcherGo = new GameObject("CoinLauncher");
             launcherGo.transform.SetParent(machineRoot.transform);
-            launcherGo.transform.position = new Vector3(0f, 2.95f, 2.25f);
-            var nozzleVisual = CreateVisualBox("NozzleVisual", launcherGo.transform, Vector3.zero, new Vector3(0.50f, 0.32f, 0.50f), matNozzle);
+            launcherGo.transform.position = new Vector3(0f, 2.55f, 2.25f);
+            var nozzleVisual = CreateVisualBox("NozzleVisual", launcherGo.transform, Vector3.zero, new Vector3(0.46f, 0.28f, 0.46f), matNozzle);
             var coinLauncher = launcherGo.AddComponent<CoinLauncher>();
 
             // Coin Payout Shooter (Top chute for win payouts)
             var payoutGo = new GameObject("CoinPayoutShooter");
             payoutGo.transform.SetParent(machineRoot.transform);
-            payoutGo.transform.position = new Vector3(0f, 3.25f, 2.30f);
+            payoutGo.transform.position = new Vector3(0f, 2.75f, 2.30f);
             var payoutShooter = payoutGo.AddComponent<CoinPayoutShooter>();
 
             // 6. Load saved assets AFTER NewScene (NewScene unloads unreferenced assets in Unity 6) and wire references

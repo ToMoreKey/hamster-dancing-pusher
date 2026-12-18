@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 519d79913f7f24848b393a334d220d73, type: 3}
+  m_Name: DanceLotteryConfig
+  m_EditorClassIdentifier: Assembly-CSharp::HamsterPusher.Config.DanceLotteryConfig
+  missWeight: 42
+  smallWinWeight: 35
+  mediumWinWeight: 15
+  bigWinWeight: 6
+  jpcTriggerWeight: 2
+  smallWinCoins: 15
+  mediumWinCoins: 40
+  bigWinCoins: 100
+  jpcPlaceholderCoins: 50
+  missDanceDuration: 0.9
+  winDanceDuration: 1.6
+  bigDanceDuration: 2.1
+  missPoseDuration: 0.65
+  winPoseDuration: 1.25
+  bigPoseDuration: 1.85
+  betweenLotteryDelay: 0.35

@@ -100,7 +100,7 @@ namespace HamsterPusher.UI
             float margin = 16f;
             float panelW = Mathf.Clamp(Screen.width * 0.24f, 260f, 380f);
             float leftH = Mathf.Clamp(Screen.height * 0.58f, 340f, 480f);
-            float rightH = Mathf.Clamp(Screen.height * 0.62f, 360f, 520f);
+            float rightH = Mathf.Clamp(Screen.height * 0.72f, 410f, 560f);
 
             _leftPanelRect = new Rect(margin, margin, panelW, leftH);
             _rightPanelRect = new Rect(Screen.width - panelW - margin, margin, panelW, rightH);
@@ -168,21 +168,21 @@ namespace HamsterPusher.UI
             int max = sessionState.MaxLotteryStock;
 
             GUILayout.BeginHorizontal();
-            Color prevBg = GUI.backgroundColor;
+            Color prevContent = GUI.contentColor;
             for (int i = 0; i < max; i++)
             {
                 if (i < queue.Count)
                 {
-                    GUI.backgroundColor = GetSeedGuiColor(queue[i].SeedColor);
+                    GUI.contentColor = GetSeedGuiColor(queue[i].SeedColor);
                     GUILayout.Box("●", _seedBadgeStyle, GUILayout.Width(22), GUILayout.Height(24));
                 }
                 else
                 {
-                    GUI.backgroundColor = new Color(0.25f, 0.25f, 0.25f, 0.7f);
+                    GUI.contentColor = new Color(0.45f, 0.45f, 0.45f, 0.7f);
                     GUILayout.Box("·", _seedBadgeStyle, GUILayout.Width(22), GUILayout.Height(24));
                 }
             }
-            GUI.backgroundColor = prevBg;
+            GUI.contentColor = prevContent;
             GUILayout.EndHorizontal();
         }
 
