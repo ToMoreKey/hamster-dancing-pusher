@@ -132,5 +132,40 @@ namespace HamsterPusher.Core
             OnStateChanged?.Invoke();
             return awarded;
         }
+
+        public void ApplyLoadedState(
+            int coins,
+            float progressiveJp,
+            int totalInserted,
+            int totalWon,
+            int totalChuckerHits,
+            int totalDances,
+            int totalJpc,
+            int bestRushStreak)
+        {
+            PlayerCoins = Mathf.Max(0, coins);
+            ProgressiveJp = Mathf.Max(initialProgressiveJp, progressiveJp);
+            TotalInsertedCoins = Mathf.Max(0, totalInserted);
+            TotalWonCoins = Mathf.Max(0, totalWon);
+            TotalChuckerHits = Mathf.Max(0, totalChuckerHits);
+            TotalDancesCompleted = Mathf.Max(0, totalDances);
+            TotalJpcTriggered = Mathf.Max(0, totalJpc);
+            BestRushStreak = Mathf.Max(0, bestRushStreak);
+            OnStateChanged?.Invoke();
+        }
+
+        public void ResetToDefaults()
+        {
+            PlayerCoins = initialPlayerCoins;
+            ProgressiveJp = initialProgressiveJp;
+            TotalInsertedCoins = 0;
+            TotalWonCoins = 0;
+            TotalChuckerHits = 0;
+            TotalDancesCompleted = 0;
+            TotalJpcTriggered = 0;
+            BestRushStreak = 0;
+            _reserveQueue.Clear();
+            OnStateChanged?.Invoke();
+        }
     }
 }

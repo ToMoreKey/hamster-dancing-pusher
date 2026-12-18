@@ -1,4 +1,5 @@
 using System.Collections;
+using HamsterPusher.Audio;
 using HamsterPusher.Config;
 using HamsterPusher.Core;
 using HamsterPusher.Mechanics;
@@ -20,8 +21,9 @@ namespace HamsterPusher.Lottery
         [SerializeField] private DanceLotteryConfig config;
         [SerializeField] private GameSessionState sessionState;
         [SerializeField] private CoinPayoutShooter payoutShooter;
-        [SerializeField] private PlaceholderHamsterActor hamsterActor;
+        [SerializeField] private HamsterActorBase hamsterActor;
         [SerializeField] private JpcRushController jpcRushController;
+        [SerializeField] private ProceduralAudioManager audioManager;
 
         public LotteryPhase CurrentPhase { get; private set; } = LotteryPhase.Idle;
         public LotteryTicket? CurrentTicket { get; private set; }
@@ -66,7 +68,7 @@ namespace HamsterPusher.Lottery
             if (hamsterActor != null)
             {
                 hamsterActor.SetCostumeLevel(0);
-                hamsterActor.SetState(PlaceholderHamsterActor.ActorState.Dancing);
+                hamsterActor.SetState(HamsterActorState.Dancing);
             }
 
             // ステップアップ衣装予告（ダンス前半でサングラス、後半で王冠）
@@ -100,6 +102,8 @@ namespace HamsterPusher.Lottery
                 hamsterActor.SetState(MapOutcomeToActorState(ticket.Outcome));
             }
 
+            PlayOutcomeSfx(ticket.Outcome);
+
             if (ticket.Outcome == DanceOutcomeType.JpcTrigger && jpcRushController != null)
             {
                 LastResultBanner = "黄金の決めポーズ！JPC突入！";
@@ -128,7 +132,7 @@ namespace HamsterPusher.Lottery
             CurrentPhase = LotteryPhase.Cooldown;
             if (hamsterActor != null)
             {
-                hamsterActor.SetState(PlaceholderHamsterActor.ActorState.Idle);
+                hamsterActor.SetState(HamsterActorState.Idle);
                 hamsterActor.SetCostumeLevel(0);
             }
 
@@ -163,16 +167,29 @@ namespace HamsterPusher.Lottery
             };
         }
 
-        private static PlaceholderHamsterActor.ActorState MapOutcomeToActorState(DanceOutcomeType outcome)
+        private void PlayOutcomeSfx(DanceOutcomeType outcome)
+        {
+            if (audioManager == null) return;
+            switch (outcome)
+            {
+                case DanceOutcomeType.Miss: audioManager.PlayMiss(); break;
+                case DanceOutcomeType.SmallWin: audioManager.PlaySmallWin(); break;
+                case DanceOutcomeType.MediumWin: audioManager.PlayMediumWin(); break;
+                case DanceOutcomeType.BigWin: audioManager.PlayBigWin(); break;
+                case DanceOutcomeType.JpcTrigger: audioManager.PlayJpcStart(); break;
+            }
+        }
+
+        private static HamsterActorState MapOutcomeToActorState(DanceOutcomeType outcome)
         {
             return outcome switch
             {
-                DanceOutcomeType.Miss => PlaceholderHamsterActor.ActorState.PoseMiss,
-                DanceOutcomeType.SmallWin => PlaceholderHamsterActor.ActorState.PoseSmallWin,
-                DanceOutcomeType.MediumWin => PlaceholderHamsterActor.ActorState.PoseMediumWin,
-                DanceOutcomeType.BigWin => PlaceholderHamsterActor.ActorState.PoseBigWin,
-                DanceOutcomeType.JpcTrigger => PlaceholderHamsterActor.ActorState.PoseJpc,
-                _ => PlaceholderHamsterActor.ActorState.Idle
+                DanceOutcomeType.Miss => HamsterActorState.PoseMiss,
+                DanceOutcomeType.SmallWin => HamsterActorState.PoseSmallWin,
+                DanceOutcomeType.MediumWin => HamsterActorState.PoseMediumWin,
+                DanceOutcomeType.BigWin => HamsterActorState.PoseBigWin,
+                DanceOutcomeType.JpcTrigger => HamsterActorState.PoseJpc,
+                _ => HamsterActorState.Idle
             };
         }
     }

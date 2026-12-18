@@ -2,19 +2,8 @@ using UnityEngine;
 
 namespace HamsterPusher.Lottery
 {
-    public class PlaceholderHamsterActor : MonoBehaviour
+    public class PlaceholderHamsterActor : HamsterActorBase
     {
-        public enum ActorState
-        {
-            Idle,
-            Dancing,
-            PoseMiss,
-            PoseSmallWin,
-            PoseMediumWin,
-            PoseBigWin,
-            PoseJpc
-        }
-
         [Header("Body Parts")]
         [SerializeField] private Transform bodyRoot;
         [SerializeField] private Transform leftArm;
@@ -30,7 +19,7 @@ namespace HamsterPusher.Lottery
         [SerializeField] private Material normalBodyMaterial;
         [SerializeField] private Material goldBodyMaterial;
 
-        private ActorState _state = ActorState.Idle;
+        private HamsterActorState _state = HamsterActorState.Idle;
         private float _stateTime;
         private Vector3 _bodyOriginLocalPos;
         private Vector3 _cheekOriginScale = Vector3.one;
@@ -45,7 +34,7 @@ namespace HamsterPusher.Lottery
             SetGoldMode(false);
         }
 
-        public void SetState(ActorState newState)
+        public override void SetState(HamsterActorState newState)
         {
             _state = newState;
             _stateTime = 0f;
@@ -60,23 +49,23 @@ namespace HamsterPusher.Lottery
             if (leftArm != null) leftArm.localRotation = Quaternion.identity;
             if (rightArm != null) rightArm.localRotation = Quaternion.identity;
 
-            bool isJpc = newState == ActorState.PoseJpc;
+            bool isJpc = newState == HamsterActorState.PoseJpc;
             SetMirrorBallActive(isJpc);
             SetGoldMode(isJpc);
         }
 
-        public void SetCostumeLevel(int level)
+        public override void SetCostumeLevel(int level)
         {
             if (sunglassesObject != null) sunglassesObject.SetActive(level >= 1);
             if (crownObject != null) crownObject.SetActive(level >= 2);
         }
 
-        public void SetMirrorBallActive(bool active)
+        public override void SetMirrorBallActive(bool active)
         {
             if (mirrorBallObject != null) mirrorBallObject.gameObject.SetActive(active);
         }
 
-        public void SetGoldMode(bool gold)
+        public override void SetGoldMode(bool gold)
         {
             if (bodyRenderers == null || bodyRenderers.Length == 0) return;
             Material targetMat = gold ? goldBodyMaterial : normalBodyMaterial;
@@ -102,25 +91,25 @@ namespace HamsterPusher.Lottery
 
             switch (_state)
             {
-                case ActorState.Idle:
+                case HamsterActorState.Idle:
                     AnimateIdle();
                     break;
-                case ActorState.Dancing:
+                case HamsterActorState.Dancing:
                     AnimateDancing();
                     break;
-                case ActorState.PoseMiss:
+                case HamsterActorState.PoseMiss:
                     AnimateMiss();
                     break;
-                case ActorState.PoseSmallWin:
+                case HamsterActorState.PoseSmallWin:
                     AnimateSmallWin();
                     break;
-                case ActorState.PoseMediumWin:
+                case HamsterActorState.PoseMediumWin:
                     AnimateMediumWin();
                     break;
-                case ActorState.PoseBigWin:
+                case HamsterActorState.PoseBigWin:
                     AnimateBigWin();
                     break;
-                case ActorState.PoseJpc:
+                case HamsterActorState.PoseJpc:
                     AnimateJpc();
                     break;
             }

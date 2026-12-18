@@ -1,3 +1,4 @@
+using HamsterPusher.Audio;
 using HamsterPusher.Core;
 using HamsterPusher.Lottery;
 using HamsterPusher.Mechanics;
@@ -13,10 +14,17 @@ namespace HamsterPusher.UI
         [SerializeField] private CoinDensityOptimizer densityOptimizer;
         [SerializeField] private DanceLotteryController lotteryController;
         [SerializeField] private JpcRushController jpcRushController;
+        [SerializeField] private SaveDataManager saveDataManager;
+        [SerializeField] private CoinRecoveryManager recoveryManager;
+        [SerializeField] private ProceduralAudioManager audioManager;
+
+        [Header("Display Mode")]
+        [SerializeField] private bool showDebugPanelOnStart = false;
 
         private static Rect _leftPanelRect;
         private static Rect _rightPanelRect;
 
+        private bool _showDebugPanel;
         private float _fpsTimer;
         private int _fpsFrames;
         private float _currentFps = 60f;
@@ -29,6 +37,11 @@ namespace HamsterPusher.UI
         private GUIStyle _rushSubStyle;
         private GUIStyle _buttonStyle;
         private GUIStyle _seedBadgeStyle;
+
+        private void Awake()
+        {
+            _showDebugPanel = showDebugPanelOnStart;
+        }
 
         public static bool IsScreenPointOverHud(Vector2 screenPoint)
         {
@@ -118,8 +131,12 @@ namespace HamsterPusher.UI
 
             float margin = 16f;
             float panelW = Mathf.Clamp(Screen.width * 0.24f, 260f, 380f);
-            float leftH = Mathf.Clamp(Screen.height * 0.66f, 390f, 540f);
-            float rightH = Mathf.Clamp(Screen.height * 0.74f, 430f, 580f);
+            float leftH = _showDebugPanel
+                ? Mathf.Clamp(Screen.height * 0.66f, 390f, 540f)
+                : Mathf.Clamp(Screen.height * 0.30f, 185f, 240f);
+            float rightH = _showDebugPanel
+                ? Mathf.Clamp(Screen.height * 0.80f, 470f, 620f)
+                : Mathf.Clamp(Screen.height * 0.34f, 210f, 270f);
 
             _leftPanelRect = new Rect(margin, margin, panelW, leftH);
             _rightPanelRect = new Rect(Screen.width - panelW - margin, margin, panelW, rightH);
@@ -133,7 +150,7 @@ namespace HamsterPusher.UI
             }
 
             float guideW = Mathf.Min(Screen.width * 0.52f, 640f);
-            float guideH = 38f;
+            float guideH = 36f;
             Rect guideRect = new Rect((Screen.width - guideW) * 0.5f, Screen.height - guideH - 12f, guideW, guideH);
             GUI.Box(guideRect, "画面中央をタップ/長押しでコイン投入・左右スワイプで照準 (PC: Space連射)", _boxStyle);
         }
@@ -141,55 +158,56 @@ namespace HamsterPusher.UI
         private void DrawLeftPanel(Rect rect)
         {
             GUILayout.BeginArea(rect, _boxStyle);
-            GUILayout.Label("HAMSTER DANCING (M3)", _headerStyle);
+            GUILayout.Label("HAMSTER DANCING", _headerStyle);
             GUILayout.Space(4);
 
             if (sessionState != null)
             {
-                GUILayout.Label($"PROGRESSIVE JP: {Mathf.FloorToInt(sessionState.ProgressiveJp):N0}", _labelStyle);
-                GUILayout.Label($"STOCK: {sessionState.LotteryStock} / {sessionState.MaxLotteryStock}  (HITS: {sessionState.TotalChuckerHits})", _labelStyle);
-
-                // ひまわりの種・保留アイコン列（最大10）
+                GUILayout.Label($"JP: {Mathf.FloorToInt(sessionState.ProgressiveJp):N0}  (BEST: {sessionState.BestRushStreak}連)", _labelStyle);
+                GUILayout.Label($"STOCK: {sessionState.LotteryStock} / {sessionState.MaxLotteryStock}", _labelStyle);
                 GUILayout.Space(4);
                 DrawReserveSeedRow();
             }
 
-            GUILayout.Space(8);
+            GUILayout.Space(6);
             if (lotteryController != null)
             {
-                GUILayout.Box(lotteryController.LastResultBanner, _bannerStyle, GUILayout.Height(48));
-                GUILayout.Space(8);
+                GUILayout.Box(lotteryController.LastResultBanner, _bannerStyle, GUILayout.Height(44));
 
-                GUILayout.Label("TEST DANCE LOTTERY", _headerStyle);
-                if (GUILayout.Button("+1 Random Dance Stock", _buttonStyle, GUILayout.Height(32)))
+                if (_showDebugPanel)
                 {
-                    lotteryController.EnqueueRandomDebugTicket();
-                }
-
-                GUILayout.BeginHorizontal();
-                if (GUILayout.Button("Medium (+40)", _buttonStyle, GUILayout.Height(32)))
-                {
-                    lotteryController.EnqueueDebugTicket(DanceOutcomeType.MediumWin);
-                }
-                if (GUILayout.Button("Big (+100)", _buttonStyle, GUILayout.Height(32)))
-                {
-                    lotteryController.EnqueueDebugTicket(DanceOutcomeType.BigWin);
-                }
-                GUILayout.EndHorizontal();
-
-                if (GUILayout.Button("Force JPC (収穫ラッシュ)", _buttonStyle, GUILayout.Height(32)))
-                {
-                    lotteryController.EnqueueDebugTicket(DanceOutcomeType.JpcTrigger);
-                }
-
-                if (jpcRushController != null)
-                {
-                    if (GUILayout.Button("Start JPC + 次回おかわり確定", _buttonStyle, GUILayout.Height(32)))
+                    GUILayout.Space(8);
+                    GUILayout.Label("DEBUG: DANCE & JPC", _headerStyle);
+                    if (GUILayout.Button("+1 Random Dance Stock", _buttonStyle, GUILayout.Height(30)))
                     {
-                        jpcRushController.ArmGuaranteedRevivalForTest();
-                        if (!jpcRushController.IsRushActive)
+                        lotteryController.EnqueueRandomDebugTicket();
+                    }
+
+                    GUILayout.BeginHorizontal();
+                    if (GUILayout.Button("Medium (+40)", _buttonStyle, GUILayout.Height(30)))
+                    {
+                        lotteryController.EnqueueDebugTicket(DanceOutcomeType.MediumWin);
+                    }
+                    if (GUILayout.Button("Big (+100)", _buttonStyle, GUILayout.Height(30)))
+                    {
+                        lotteryController.EnqueueDebugTicket(DanceOutcomeType.BigWin);
+                    }
+                    GUILayout.EndHorizontal();
+
+                    if (GUILayout.Button("Force JPC (収穫ラッシュ)", _buttonStyle, GUILayout.Height(30)))
+                    {
+                        lotteryController.EnqueueDebugTicket(DanceOutcomeType.JpcTrigger);
+                    }
+
+                    if (jpcRushController != null)
+                    {
+                        if (GUILayout.Button("Start JPC + 次回おかわり確定", _buttonStyle, GUILayout.Height(30)))
                         {
-                            jpcRushController.StartRush();
+                            jpcRushController.ArmGuaranteedRevivalForTest();
+                            if (!jpcRushController.IsRushActive)
+                            {
+                                jpcRushController.StartRush();
+                            }
                         }
                     }
                 }
@@ -198,23 +216,88 @@ namespace HamsterPusher.UI
             GUILayout.EndArea();
         }
 
-        private void DrawJpcRushBanner()
+        private void DrawRightPanel(Rect rect)
         {
-            float bannerW = Mathf.Clamp(Screen.width * 0.46f, 420f, 680f);
-            float bannerH = 82f;
-            Rect rect = new Rect((Screen.width - bannerW) * 0.5f, 14f, bannerW, bannerH);
-
-            Color prevBg = GUI.backgroundColor;
-            GUI.backgroundColor = jpcRushController.CurrentPhase == JpcRushController.RushPhase.JpAwarded
-                ? Color.HSVToRGB((Time.time * 1.2f) % 1f, 0.85f, 1f)
-                : new Color(0.18f, 0.08f, 0.30f, 0.92f);
-
             GUILayout.BeginArea(rect, _boxStyle);
-            GUILayout.Label(jpcRushController.RushHeadline, _rushTitleStyle);
-            GUILayout.Label(jpcRushController.RushSubline, _rushSubStyle);
-            GUILayout.EndArea();
 
-            GUI.backgroundColor = prevBg;
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("COINS", _headerStyle);
+            if (audioManager != null)
+            {
+                string muteLabel = audioManager.IsMuted ? "SE: OFF" : "SE: ON";
+                if (GUILayout.Button(muteLabel, _buttonStyle, GUILayout.Width(76), GUILayout.Height(26)))
+                {
+                    audioManager.ToggleMute();
+                    saveDataManager?.Save();
+                }
+            }
+            if (GUILayout.Button(_showDebugPanel ? "DEBUG ▲" : "DEBUG ▼", _buttonStyle, GUILayout.Width(90), GUILayout.Height(26)))
+            {
+                _showDebugPanel = !_showDebugPanel;
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(4);
+
+            if (sessionState != null)
+            {
+                GUILayout.Label($"所持コイン: {sessionState.PlayerCoins:N0}", _labelStyle);
+                if (recoveryManager != null && sessionState.PlayerCoins < recoveryManager.AutoRecoverCap)
+                {
+                    GUILayout.Label($"自然回復まで: {Mathf.CeilToInt(recoveryManager.SecondsUntilNextRecover)}秒", _labelStyle);
+                }
+            }
+
+            // 枯渇時／救済補給ボタン（通常画面でも利用可能）
+            if (recoveryManager != null)
+            {
+                GUILayout.Space(4);
+                bool canRescue = recoveryManager.CanClaimRescue;
+                string rescueText = canRescue
+                    ? $"救済補給 (+{recoveryManager.RescueBonusCoins}枚 / Ad)"
+                    : $"救済補給 準備中 ({Mathf.CeilToInt(recoveryManager.RescueCooldownRemaining)}s)";
+
+                GUI.enabled = canRescue;
+                if (GUILayout.Button(rescueText, _buttonStyle, GUILayout.Height(32)))
+                {
+                    recoveryManager.RequestRescueSupply();
+                }
+                GUI.enabled = true;
+            }
+
+            if (_showDebugPanel)
+            {
+                GUILayout.Space(8);
+                GUILayout.Label("DEBUG: PROFILER & PAYOUT", _headerStyle);
+
+                if (sessionState != null)
+                {
+                    GUILayout.Label($"IN: {sessionState.TotalInsertedCoins} / WIN: {sessionState.TotalWonCoins} / DANCES: {sessionState.TotalDancesCompleted}", _labelStyle);
+                }
+
+                if (coinPool != null)
+                {
+                    GUILayout.Label($"FPS: {_currentFps:F1} / FIELD: {coinPool.ActiveCoinCount} (Sleep: {coinPool.SleepingCoinCount})", _labelStyle);
+                }
+
+                if (payoutShooter != null && densityOptimizer != null)
+                {
+                    GUILayout.Label($"QUEUE: {payoutShooter.PendingTotalCoins} / MERGE: {densityOptimizer.TotalMergedBatches}", _labelStyle);
+                }
+
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("+10", _buttonStyle, GUILayout.Height(30))) payoutShooter?.EnqueuePayout(10);
+                if (GUILayout.Button("+50", _buttonStyle, GUILayout.Height(30))) payoutShooter?.EnqueuePayout(50);
+                if (GUILayout.Button("+100", _buttonStyle, GUILayout.Height(30))) payoutShooter?.EnqueuePayout(100);
+                GUILayout.EndHorizontal();
+
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Refill +200", _buttonStyle, GUILayout.Height(30))) sessionState?.AddDebugCoins(200);
+                if (GUILayout.Button("Reset Save", _buttonStyle, GUILayout.Height(30))) saveDataManager?.ResetSaveData();
+                GUILayout.EndHorizontal();
+            }
+
+            GUILayout.EndArea();
         }
 
         private void DrawReserveSeedRow()
@@ -252,56 +335,23 @@ namespace HamsterPusher.UI
             };
         }
 
-        private void DrawRightPanel(Rect rect)
+        private void DrawJpcRushBanner()
         {
+            float bannerW = Mathf.Clamp(Screen.width * 0.46f, 420f, 680f);
+            float bannerH = 82f;
+            Rect rect = new Rect((Screen.width - bannerW) * 0.5f, 14f, bannerW, bannerH);
+
+            Color prevBg = GUI.backgroundColor;
+            GUI.backgroundColor = jpcRushController.CurrentPhase == JpcRushController.RushPhase.JpAwarded
+                ? Color.HSVToRGB((Time.time * 1.2f) % 1f, 0.85f, 1f)
+                : new Color(0.18f, 0.08f, 0.30f, 0.92f);
+
             GUILayout.BeginArea(rect, _boxStyle);
-            GUILayout.Label("COINS & PROFILER", _headerStyle);
-            GUILayout.Space(4);
-
-            if (sessionState != null)
-            {
-                GUILayout.Label($"COINS: {sessionState.PlayerCoins:N0}", _labelStyle);
-                GUILayout.Label($"IN: {sessionState.TotalInsertedCoins} / WIN: {sessionState.TotalWonCoins}", _labelStyle);
-                GUILayout.Label($"DANCES: {sessionState.TotalDancesCompleted} / BEST RUSH: {sessionState.BestRushStreak}連", _labelStyle);
-            }
-
-            if (coinPool != null)
-            {
-                GUILayout.Label($"FPS: {_currentFps:F1}", _labelStyle);
-                GUILayout.Label($"FIELD COINS: {coinPool.ActiveCoinCount} (Sleep: {coinPool.SleepingCoinCount})", _labelStyle);
-            }
-
-            if (payoutShooter != null)
-            {
-                GUILayout.Label($"PAYOUT QUEUE: {payoutShooter.PendingTotalCoins}", _labelStyle);
-            }
-
-            if (densityOptimizer != null)
-            {
-                GUILayout.Label($"HIGH-VAL MERGES: {densityOptimizer.TotalMergedBatches}", _labelStyle);
-            }
-
-            GUILayout.Space(8);
-            GUILayout.Label("TEST PAYOUT", _headerStyle);
-
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("+10", _buttonStyle, GUILayout.Height(34))) payoutShooter?.EnqueuePayout(10);
-            if (GUILayout.Button("+50", _buttonStyle, GUILayout.Height(34))) payoutShooter?.EnqueuePayout(50);
-            if (GUILayout.Button("+100", _buttonStyle, GUILayout.Height(34))) payoutShooter?.EnqueuePayout(100);
-            GUILayout.EndHorizontal();
-
-            GUILayout.Space(6);
-            if (GUILayout.Button("Stress Test: Drop +50 Coins", _buttonStyle, GUILayout.Height(34)))
-            {
-                payoutShooter?.EnqueuePayout(50);
-            }
-
-            if (GUILayout.Button("Refill Player +200 Coins", _buttonStyle, GUILayout.Height(34)))
-            {
-                sessionState?.AddDebugCoins(200);
-            }
-
+            GUILayout.Label(jpcRushController.RushHeadline, _rushTitleStyle);
+            GUILayout.Label(jpcRushController.RushSubline, _rushSubStyle);
             GUILayout.EndArea();
+
+            GUI.backgroundColor = prevBg;
         }
     }
 }

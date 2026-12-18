@@ -1,4 +1,5 @@
 using System.Collections;
+using HamsterPusher.Audio;
 using HamsterPusher.Config;
 using HamsterPusher.Core;
 using HamsterPusher.Mechanics;
@@ -24,10 +25,11 @@ namespace HamsterPusher.Lottery
         [SerializeField] private JpcRushConfig config;
         [SerializeField] private GameSessionState sessionState;
         [SerializeField] private CoinPayoutShooter payoutShooter;
-        [SerializeField] private PlaceholderHamsterActor hamsterActor;
+        [SerializeField] private HamsterActorBase hamsterActor;
         [SerializeField] private Camera mainCamera;
         [SerializeField] private Light mainDirectionalLight;
         [SerializeField] private Light[] jpcDiscoLights;
+        [SerializeField] private ProceduralAudioManager audioManager;
 
         public RushPhase CurrentPhase { get; private set; } = RushPhase.Inactive;
         public bool IsRushActive => CurrentPhase != RushPhase.Inactive;
@@ -127,7 +129,7 @@ namespace HamsterPusher.Lottery
             if (hamsterActor != null)
             {
                 hamsterActor.SetCostumeLevel(2);
-                hamsterActor.SetState(PlaceholderHamsterActor.ActorState.PoseJpc);
+                hamsterActor.SetState(HamsterActorState.PoseJpc);
             }
 
             yield return new WaitForSeconds(config != null ? config.introDuration : 1.6f);
@@ -144,7 +146,7 @@ namespace HamsterPusher.Lottery
                 if (hamsterActor != null)
                 {
                     hamsterActor.SetCostumeLevel(2);
-                    hamsterActor.SetState(PlaceholderHamsterActor.ActorState.Dancing);
+                    hamsterActor.SetState(HamsterActorState.Dancing);
                     hamsterActor.SetGoldMode(true);
                     hamsterActor.SetMirrorBallActive(true);
                 }
@@ -167,8 +169,9 @@ namespace HamsterPusher.Lottery
 
                     if (hamsterActor != null)
                     {
-                        hamsterActor.SetState(PlaceholderHamsterActor.ActorState.PoseMiss);
+                        hamsterActor.SetState(HamsterActorState.PoseMiss);
                     }
+                    audioManager?.PlayMiss();
 
                     yield return new WaitForSeconds(config != null ? config.failSuspenseDuration : 1.3f);
 
@@ -181,11 +184,12 @@ namespace HamsterPusher.Lottery
                         CurrentPhase = RushPhase.Revival;
                         RushHeadline = "おかわり！！奇跡の復活！！";
                         RushSubline = "ハムスターが跳ね起きてラッシュ継続！";
+                        audioManager?.PlayRevival();
 
                         if (hamsterActor != null)
                         {
                             hamsterActor.SetCostumeLevel(2);
-                            hamsterActor.SetState(PlaceholderHamsterActor.ActorState.PoseBigWin);
+                            hamsterActor.SetState(HamsterActorState.PoseBigWin);
                             hamsterActor.SetGoldMode(true);
                             hamsterActor.SetMirrorBallActive(true);
                         }
@@ -212,7 +216,7 @@ namespace HamsterPusher.Lottery
 
             if (hamsterActor != null)
             {
-                hamsterActor.SetState(PlaceholderHamsterActor.ActorState.Idle);
+                hamsterActor.SetState(HamsterActorState.Idle);
                 hamsterActor.SetCostumeLevel(0);
             }
 
@@ -233,10 +237,11 @@ namespace HamsterPusher.Lottery
             CurrentPhase = RushPhase.ContinueReveal;
             RushHeadline = $"継続！ {CurrentStreak}連達成！ +{roundPayout}枚！";
             RushSubline = BuildProgressSubline(jpTarget);
+            audioManager?.PlayRushContinue();
 
             if (hamsterActor != null)
             {
-                hamsterActor.SetState(PlaceholderHamsterActor.ActorState.PoseJpc);
+                hamsterActor.SetState(HamsterActorState.PoseJpc);
             }
 
             yield return new WaitForSeconds(config != null ? config.continueRevealDuration : 1.1f);
@@ -251,12 +256,13 @@ namespace HamsterPusher.Lottery
                 CurrentPhase = RushPhase.JpAwarded;
                 RushHeadline = $"PROGRESSIVE JP 獲得！！ +{jpAmount:N0}枚！！";
                 RushSubline = $"{CurrentStreak}連達成ボーナス！さらにラッシュ継続！";
+                audioManager?.PlayJpFanfare();
 
                 EnqueueJpPayout(jpAmount);
 
                 if (hamsterActor != null)
                 {
-                    hamsterActor.SetState(PlaceholderHamsterActor.ActorState.PoseBigWin);
+                    hamsterActor.SetState(HamsterActorState.PoseBigWin);
                     hamsterActor.SetGoldMode(true);
                     hamsterActor.SetMirrorBallActive(true);
                 }

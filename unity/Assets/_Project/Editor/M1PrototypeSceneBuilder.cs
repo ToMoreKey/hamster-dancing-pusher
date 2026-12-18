@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.IO;
+using HamsterPusher.Audio;
 using HamsterPusher.Config;
 using HamsterPusher.Core;
 using HamsterPusher.Lottery;
@@ -19,6 +20,7 @@ namespace HamsterPusher.Editor
         private const string MaterialDir = RootPath + "/Materials";
         private const string MeshDir = RootPath + "/Meshes";
         private const string PrefabDir = RootPath + "/Prefabs";
+        private const string CustomHamsterPrefabPath = PrefabDir + "/Hamster_Custom.prefab";
         private const string SceneDir = RootPath + "/Scenes";
         private const string ScenePath = SceneDir + "/M1_PhysicsPrototype.unity";
 
@@ -27,7 +29,7 @@ namespace HamsterPusher.Editor
         private const int LayerStage = 10;
         private const int LayerTrigger = 11;
 
-        [MenuItem("HamsterPusher/Setup M1-M3 Prototype Scene")]
+        [MenuItem("HamsterPusher/Setup M1-M4 Complete Prototype")]
         public static void BuildM1Prototype()
         {
             EnsureFolders();
@@ -112,6 +114,9 @@ namespace HamsterPusher.Editor
             var sessionState = managersRoot.AddComponent<GameSessionState>();
             var coinPool = managersRoot.AddComponent<CoinPool>();
             var densityOptimizer = managersRoot.AddComponent<CoinDensityOptimizer>();
+            var audioManager = managersRoot.AddComponent<ProceduralAudioManager>();
+            var saveDataManager = managersRoot.AddComponent<SaveDataManager>();
+            var recoveryManager = managersRoot.AddComponent<CoinRecoveryManager>();
             var lotteryController = managersRoot.AddComponent<DanceLotteryController>();
             var jpcRushController = managersRoot.AddComponent<JpcRushController>();
             var debugHud = managersRoot.AddComponent<PrototypeDebugHud>();
@@ -146,11 +151,17 @@ namespace HamsterPusher.Editor
                 new Vector3(0f, 2.68f, 3.35f), new Vector3(3.8f, 0.30f, 1.6f),
                 matHamsterStage, pmStage, LayerStage);
 
-            // Procedural 3D Placeholder Hamster on top of the rear dance stage (clearly visible in frame)
-            var hamsterActor = BuildPlaceholderHamster(
-                machineRoot.transform,
-                new Vector3(0f, 2.83f, 3.20f),
-                matHamsterFur, matHamsterBelly, matHamsterDark, matHamsterPink, matGold, matMirrorBall);
+            // Hamster Actor on top of the rear dance stage:
+            // Prefer user's custom 3D/2D Prefab (Hamster_Custom.prefab) if present; otherwise build placeholder.
+            HamsterActorBase hamsterActor = TryInstantiateCustomHamster(machineRoot.transform, new Vector3(0f, 2.83f, 3.20f));
+            bool usingCustomHamster = hamsterActor != null;
+            if (!usingCustomHamster)
+            {
+                hamsterActor = BuildPlaceholderHamster(
+                    machineRoot.transform,
+                    new Vector3(0f, 2.83f, 3.20f),
+                    matHamsterFur, matHamsterBelly, matHamsterDark, matHamsterPink, matGold, matMirrorBall);
+            }
 
             // JPC Disco Point Lights (activated during Harvest Rush)
             var discoLightL = CreateDiscoLight("JpcDiscoLight_L", machineRoot.transform, new Vector3(-1.4f, 4.4f, 2.7f), new Color(1f, 0.3f, 0.8f));
@@ -190,19 +201,19 @@ namespace HamsterPusher.Editor
             // Coin Collector Zones
             var winZone = CreateTriggerZone("Collector_PlayerWin", machineRoot.transform,
                 new Vector3(0f, -1.4f, -3.5f), new Vector3(5.6f, 0.8f, 2.2f),
-                CoinCollectorZone.CollectorZoneType.PlayerWin, coinPool, sessionState);
+                CoinCollectorZone.CollectorZoneType.PlayerWin, coinPool, sessionState, audioManager);
 
             CreateTriggerZone("Collector_SideOut_Left", machineRoot.transform,
                 new Vector3(-3.6f, -1.4f, -0.9f), new Vector3(2.2f, 1.2f, 5.4f),
-                CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState);
+                CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState, null);
 
             CreateTriggerZone("Collector_SideOut_Right", machineRoot.transform,
                 new Vector3(3.6f, -1.4f, -0.9f), new Vector3(2.2f, 1.2f, 5.4f),
-                CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState);
+                CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState, null);
 
             CreateTriggerZone("Collector_SafetyFloor", machineRoot.transform,
                 new Vector3(0f, -4.0f, 0f), new Vector3(20f, 0.8f, 20f),
-                CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState);
+                CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState, null);
 
             // Coin Launcher (Top swinging nozzle positioned right in front of backboard above 1st tier)
             var launcherGo = new GameObject("CoinLauncher");
@@ -227,10 +238,13 @@ namespace HamsterPusher.Editor
             normalCoinPrefab = normalCoinGo != null ? normalCoinGo.GetComponent<CoinEntity>() : null;
             highCoinPrefab = highCoinGo != null ? highCoinGo.GetComponent<CoinEntity>() : null;
 
-            matHamsterFur = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/Mat_HamsterFur.mat");
-            matGold = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/Mat_HamsterGold.mat");
-            SetField(hamsterActor, "normalBodyMaterial", matHamsterFur);
-            SetField(hamsterActor, "goldBodyMaterial", matGold);
+            if (!usingCustomHamster)
+            {
+                matHamsterFur = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/Mat_HamsterFur.mat");
+                matGold = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/Mat_HamsterGold.mat");
+                SetField(hamsterActor, "normalBodyMaterial", matHamsterFur);
+                SetField(hamsterActor, "goldBodyMaterial", matGold);
+            }
 
             SetField(coinPool, "config", coinConfig);
             SetField(coinPool, "normalCoinPrefab", normalCoinPrefab);
@@ -244,6 +258,7 @@ namespace HamsterPusher.Editor
             SetField(coinLauncher, "config", coinConfig);
             SetField(coinLauncher, "coinPool", coinPool);
             SetField(coinLauncher, "sessionState", sessionState);
+            SetField(coinLauncher, "audioManager", audioManager);
             SetField(coinLauncher, "nozzleVisual", nozzleVisual.transform);
             SetField(coinLauncher, "mainCamera", cam);
 
@@ -254,14 +269,22 @@ namespace HamsterPusher.Editor
             SetField(densityOptimizer, "config", coinConfig);
             SetField(densityOptimizer, "coinPool", coinPool);
 
+            SetField(saveDataManager, "sessionState", sessionState);
+            SetField(saveDataManager, "audioManager", audioManager);
+
+            SetField(recoveryManager, "sessionState", sessionState);
+            SetField(recoveryManager, "saveDataManager", saveDataManager);
+
             SetField(chuckerGate, "sessionState", sessionState);
             SetField(chuckerGate, "lotteryConfig", danceConfig);
+            SetField(chuckerGate, "audioManager", audioManager);
 
             SetField(lotteryController, "config", danceConfig);
             SetField(lotteryController, "sessionState", sessionState);
             SetField(lotteryController, "payoutShooter", payoutShooter);
             SetField(lotteryController, "hamsterActor", hamsterActor);
             SetField(lotteryController, "jpcRushController", jpcRushController);
+            SetField(lotteryController, "audioManager", audioManager);
 
             SetField(jpcRushController, "config", jpcConfig);
             SetField(jpcRushController, "sessionState", sessionState);
@@ -270,6 +293,7 @@ namespace HamsterPusher.Editor
             SetField(jpcRushController, "mainCamera", cam);
             SetField(jpcRushController, "mainDirectionalLight", light);
             SetObjectArrayField(jpcRushController, "jpcDiscoLights", new Object[] { discoLightL, discoLightR });
+            SetField(jpcRushController, "audioManager", audioManager);
 
             SetField(debugHud, "sessionState", sessionState);
             SetField(debugHud, "coinPool", coinPool);
@@ -277,6 +301,9 @@ namespace HamsterPusher.Editor
             SetField(debugHud, "densityOptimizer", densityOptimizer);
             SetField(debugHud, "lotteryController", lotteryController);
             SetField(debugHud, "jpcRushController", jpcRushController);
+            SetField(debugHud, "saveDataManager", saveDataManager);
+            SetField(debugHud, "recoveryManager", recoveryManager);
+            SetField(debugHud, "audioManager", audioManager);
 
             // Unused variable suppression
             _ = hamsterStage;
@@ -288,12 +315,36 @@ namespace HamsterPusher.Editor
             RegisterSceneInBuildSettings(ScenePath);
             AssetDatabase.SaveAssets();
 
-            Debug.Log("[HamsterPusher] M1-M3 Prototype scene and assets created successfully at: " + ScenePath);
+            Debug.Log("[HamsterPusher] M1-M4 Complete Prototype scene and assets created successfully at: " + ScenePath);
+            string actorInfo = usingCustomHamster
+                ? "カスタムハムスター Prefab (Hamster_Custom.prefab) を配置しました。"
+                : "仮ハムスターを配置しました（Assets/_Project/Prefabs/Hamster_Custom.prefab を置くと自動差し替えされます）。";
             EditorUtility.DisplayDialog(
-                "M1-M3 Prototype Setup Complete",
-                "M1-M3 プロトタイプ（2段プッシャー＋ダンス抽選＋継続型JPC「ひまわりの種・収穫ラッシュ」）の生成が完了しました！\nPlay 後に「Start JPC + 次回おかわり確定」ボタンですぐ JPC 演出を確認できます。",
+                "M1-M4 Complete Prototype Setup",
+                "M1〜M4 全機能（2段プッシャー・ダンス抽選・収穫ラッシュ・セーブ・回復導線・SE・スッキリHUD）の生成が完了しました！\n" + actorInfo,
                 "OK"
             );
+        }
+
+        private static HamsterActorBase TryInstantiateCustomHamster(Transform parent, Vector3 basePos)
+        {
+            var customPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CustomHamsterPrefabPath);
+            if (customPrefab == null) return null;
+
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(customPrefab, parent);
+            if (instance == null) return null;
+
+            instance.transform.position = basePos;
+            var actor = instance.GetComponentInChildren<HamsterActorBase>();
+            if (actor == null)
+            {
+                Debug.LogWarning($"[HamsterPusher] {CustomHamsterPrefabPath} に HamsterActorBase 実装コンポーネントが見つからないため、仮ハムスターへフォールバックします。");
+                Object.DestroyImmediate(instance);
+                return null;
+            }
+
+            Debug.Log($"[HamsterPusher] Using custom hamster prefab: {CustomHamsterPrefabPath}");
+            return actor;
         }
 
         private static Light CreateDiscoLight(string name, Transform parent, Vector3 pos, Color color)
@@ -680,7 +731,8 @@ namespace HamsterPusher.Editor
 
         private static CoinCollectorZone CreateTriggerZone(
             string name, Transform parent, Vector3 pos, Vector3 size,
-            CoinCollectorZone.CollectorZoneType zoneType, CoinPool coinPool, GameSessionState sessionState)
+            CoinCollectorZone.CollectorZoneType zoneType, CoinPool coinPool, GameSessionState sessionState,
+            ProceduralAudioManager audioManager)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent);
@@ -695,6 +747,10 @@ namespace HamsterPusher.Editor
             SetField(zone, "zoneType", (int)zoneType);
             SetField(zone, "coinPool", coinPool);
             SetField(zone, "sessionState", sessionState);
+            if (audioManager != null)
+            {
+                SetField(zone, "audioManager", audioManager);
+            }
             return zone;
         }
 

@@ -1,3 +1,4 @@
+using HamsterPusher.Audio;
 using HamsterPusher.Core;
 using UnityEngine;
 
@@ -14,6 +15,7 @@ namespace HamsterPusher.Mechanics
         [SerializeField] private CollectorZoneType zoneType = CollectorZoneType.PlayerWin;
         [SerializeField] private CoinPool coinPool;
         [SerializeField] private GameSessionState sessionState;
+        [SerializeField] private ProceduralAudioManager audioManager;
 
         private void OnTriggerEnter(Collider other)
         {
@@ -27,6 +29,7 @@ namespace HamsterPusher.Mechanics
             if (zoneType == CollectorZoneType.PlayerWin && sessionState != null)
             {
                 sessionState.AddWonCoins(coin.Value);
+                audioManager?.PlayCoinWin();
             }
 
             if (coinPool != null)

@@ -1,3 +1,4 @@
+using HamsterPusher.Audio;
 using HamsterPusher.Config;
 using HamsterPusher.Core;
 using HamsterPusher.UI;
@@ -13,6 +14,7 @@ namespace HamsterPusher.Mechanics
         [SerializeField] private CoinPhysicsConfig config;
         [SerializeField] private CoinPool coinPool;
         [SerializeField] private GameSessionState sessionState;
+        [SerializeField] private ProceduralAudioManager audioManager;
         [SerializeField] private Transform nozzleVisual;
         [SerializeField] private Camera mainCamera;
 
@@ -139,6 +141,7 @@ namespace HamsterPusher.Mechanics
             );
 
             coinPool.SpawnCoin(spawnPos, spawnRot, velocity, angularVelocity, isHighValue: false, startContinuous: true);
+            audioManager?.PlayCoinInsert();
             _nextLaunchTime = Time.time + config.launchInterval;
             return true;
         }
