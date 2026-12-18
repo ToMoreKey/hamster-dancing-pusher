@@ -56,6 +56,15 @@ MonoBehaviour:
   bigWinSprite: {fileID: 0}
   missSprite: {fileID: 3074842562487972230, guid: fc3bb79b7cc871543a0acaa8b3e01b3f, type: 3}
   jpcPoseSprite: {fileID: -9005830686530917301, guid: bd69ec89061cf6a4793fe7355a412ddb, type: 3}
+  idleFrames: []
+  danceFrames: []
+  smallWinFrames: []
+  mediumWinFrames: []
+  bigWinFrames: []
+  missFrames: []
+  jpcPoseFrames: []
+  animationFps: 10
+  mochiScaleWhenAnimated: 0.35
   sunglassesOverlay: {fileID: 0}
   crownOverlay: {fileID: 0}
   mirrorBallObject: {fileID: 3467293234966377551}

@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b641d1fbbba775a428f7c24310fa8885, type: 3}
   m_Name: CoinPhysicsConfig
   m_EditorClassIdentifier: Assembly-CSharp::HamsterPusher.Config.CoinPhysicsConfig
-  initialNormalPoolSize: 350
+  initialNormalPoolSize: 420
   initialHighValuePoolSize: 60
   normalCoinValue: 1
   highValueCoinValue: 10
   launchInterval: 0.14
-  launchVelocity: {x: 0, y: -2, z: -0.25}
+  launchVelocity: {x: 0, y: -1.6, z: 0}
   launchVelocityJitter: 0.25
   launchAngularJitter: 2.5
   payoutCoinsPerSecond: 20
@@ -27,5 +27,5 @@ MonoBehaviour:
   continuousGraceDuration: 0.35
   enableHighValueConversion: 1
   optimizationCheckInterval: 0.5
-  normalCoinThreshold: 260
+  normalCoinThreshold: 320
   mergeMaxSpeed: 0.35
