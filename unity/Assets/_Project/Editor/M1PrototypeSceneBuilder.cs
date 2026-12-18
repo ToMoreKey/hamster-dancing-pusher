@@ -98,6 +98,7 @@ namespace HamsterPusher.Editor
             var matHamsterPink = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterPink.mat", new Color(0.96f, 0.58f, 0.65f), 0.0f, 0.3f);
             var matGold = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterGold.mat", new Color(1.0f, 0.84f, 0.15f), 0.92f, 0.85f);
             var matMirrorBall = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_MirrorBall.mat", new Color(0.85f, 0.95f, 1.0f), 0.95f, 0.95f, emissionColor: new Color(0.75f, 0.90f, 1.0f) * 1.4f);
+            var matVfxParticle = CreateOrUpdateParticleMaterial(MaterialDir + "/Mat_VfxParticle.mat");
 
             // 3. Config ScriptableObjects (sync slim 2-tier moving pusher defaults)
             var pusherConfig = LoadOrCreateAsset<PusherConfig>(ConfigDir + "/PusherConfig.asset");
@@ -182,6 +183,7 @@ namespace HamsterPusher.Editor
             var lotteryController = managersRoot.AddComponent<DanceLotteryController>();
             var jpcRushController = managersRoot.AddComponent<JpcRushController>();
             var cabinetLightController = managersRoot.AddComponent<CabinetLightController>();
+            var vfxManager = managersRoot.AddComponent<ArcadeVfxManager>();
             var debugHud = managersRoot.AddComponent<PrototypeDebugHud>();
 
             var coinContainer = new GameObject("CoinPoolContainer");
@@ -304,8 +306,12 @@ namespace HamsterPusher.Editor
             danceConfig = AssetDatabase.LoadAssetAtPath<DanceLotteryConfig>(ConfigDir + "/DanceLotteryConfig.asset");
             jpcConfig = AssetDatabase.LoadAssetAtPath<JpcRushConfig>(ConfigDir + "/JpcRushConfig.asset");
             postProcessProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ConfigDir + "/ArcadePostProcessProfile.asset");
+            matVfxParticle = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/Mat_VfxParticle.mat");
             globalVolume.sharedProfile = postProcessProfile;
             EditorUtility.SetDirty(globalVolume);
+
+            // Build Iteration 3 Particle VFX (chucker spark, win coin sparkle, JPC confetti shower, stage burst)
+            BuildArcadeVfxSystems(machineRoot.transform, vfxManager, matVfxParticle);
             var normalCoinGo = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/Coin_Normal.prefab");
             var highCoinGo = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/Coin_HighValue.prefab");
             normalCoinPrefab = normalCoinGo != null ? normalCoinGo.GetComponent<CoinEntity>() : null;
@@ -356,7 +362,10 @@ namespace HamsterPusher.Editor
             SetField(recoveryManager, "saveDataManager", saveDataManager);
 
             SetField(chuckerGateL, "lotteryConfig", danceConfig);
+            SetField(chuckerGateL, "vfxManager", vfxManager);
             SetField(chuckerGateR, "lotteryConfig", danceConfig);
+            SetField(chuckerGateR, "vfxManager", vfxManager);
+            SetField(winZone, "vfxManager", vfxManager);
 
             SetField(lotteryController, "config", danceConfig);
             SetField(lotteryController, "sessionState", sessionState);
@@ -364,6 +373,7 @@ namespace HamsterPusher.Editor
             SetField(lotteryController, "hamsterActor", hamsterActor);
             SetField(lotteryController, "jpcRushController", jpcRushController);
             SetField(lotteryController, "audioManager", audioManager);
+            SetField(lotteryController, "vfxManager", vfxManager);
 
             SetField(jpcRushController, "config", jpcConfig);
             SetField(jpcRushController, "sessionState", sessionState);
@@ -373,6 +383,7 @@ namespace HamsterPusher.Editor
             SetField(jpcRushController, "mainDirectionalLight", light);
             SetObjectArrayField(jpcRushController, "jpcDiscoLights", new Object[] { discoLightL, discoLightR });
             SetField(jpcRushController, "audioManager", audioManager);
+            SetField(jpcRushController, "vfxManager", vfxManager);
 
             SetField(cabinetLightController, "lotteryController", lotteryController);
             SetField(cabinetLightController, "jpcRushController", jpcRushController);
@@ -732,6 +743,97 @@ namespace HamsterPusher.Editor
             probe.size = new Vector3(12f, 10f, 12f);
             probe.intensity = 1.25f;
             return probe;
+        }
+
+        private static Material CreateOrUpdateParticleMaterial(string path)
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f); // Transparent
+            if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);     // Alpha
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static void BuildArcadeVfxSystems(Transform parent, ArcadeVfxManager vfxManager, Material particleMat)
+        {
+            var vfxRoot = new GameObject("ArcadeVFX");
+            vfxRoot.transform.SetParent(parent);
+
+            // 1. Chucker Hit Spark (Cyan & Gold burst at chucker pocket)
+            var chuckerPs = CreateSimpleParticleSystem("Vfx_ChuckerSpark", vfxRoot.transform, Vector3.zero, particleMat,
+                startLifetime: 0.45f, startSpeed: 2.8f, startSize: 0.11f, gravity: 0.6f, maxParticles: 80,
+                colorA: new Color(0.25f, 0.95f, 1.0f), colorB: new Color(1.0f, 0.92f, 0.35f), shapeRadius: 0.20f, loopRate: 0f);
+
+            // 2. Win Coin Sparkle (Warm gold upward shimmer at front drop)
+            var winPs = CreateSimpleParticleSystem("Vfx_WinSparkle", vfxRoot.transform, Vector3.zero, particleMat,
+                startLifetime: 0.55f, startSpeed: 1.8f, startSize: 0.09f, gravity: -0.25f, maxParticles: 60,
+                colorA: new Color(1.0f, 0.88f, 0.30f), colorB: new Color(1.0f, 0.98f, 0.72f), shapeRadius: 0.25f, loopRate: 0f);
+
+            // 3. JPC Confetti Shower (Continuous colorful celebration rain over hamster stage)
+            var confettiPs = CreateSimpleParticleSystem("Vfx_JpcConfetti", vfxRoot.transform, new Vector3(0f, 5.2f, 2.8f), particleMat,
+                startLifetime: 2.2f, startSpeed: 0.8f, startSize: 0.14f, gravity: 0.35f, maxParticles: 160,
+                colorA: new Color(1.0f, 0.35f, 0.65f), colorB: new Color(1.0f, 0.92f, 0.25f), shapeRadius: 2.1f, loopRate: 32f);
+            var confEm = confettiPs.emission;
+            confEm.enabled = false;
+
+            // 4. Stage Celebration Burst (Medium/BigWin/Revival/JP fireworks behind hamster)
+            var burstPs = CreateSimpleParticleSystem("Vfx_StageBurst", vfxRoot.transform, new Vector3(0f, 3.85f, 3.0f), particleMat,
+                startLifetime: 1.05f, startSpeed: 4.5f, startSize: 0.16f, gravity: 0.85f, maxParticles: 180,
+                colorA: new Color(1.0f, 0.86f, 0.22f), colorB: new Color(0.35f, 0.95f, 1.0f), shapeRadius: 0.45f, loopRate: 0f);
+
+            SetField(vfxManager, "chuckerSparkPs", chuckerPs);
+            SetField(vfxManager, "winSparklePs", winPs);
+            SetField(vfxManager, "jpcConfettiPs", confettiPs);
+            SetField(vfxManager, "stageBurstPs", burstPs);
+        }
+
+        private static ParticleSystem CreateSimpleParticleSystem(
+            string name, Transform parent, Vector3 pos, Material mat,
+            float startLifetime, float startSpeed, float startSize, float gravity, int maxParticles,
+            Color colorA, Color colorB, float shapeRadius, float loopRate)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent);
+            go.transform.position = pos;
+
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = loopRate > 0f;
+            main.startLifetime = startLifetime;
+            main.startSpeed = new ParticleSystem.MinMaxCurve(startSpeed * 0.65f, startSpeed);
+            main.startSize = new ParticleSystem.MinMaxCurve(startSize * 0.7f, startSize);
+            main.startColor = new ParticleSystem.MinMaxGradient(colorA, colorB);
+            main.gravityModifier = gravity;
+            main.maxParticles = maxParticles;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var emission = ps.emission;
+            emission.rateOverTime = loopRate;
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = shapeRadius;
+
+            var sizeOverLifetime = ps.sizeOverLifetime;
+            sizeOverLifetime.enabled = true;
+            sizeOverLifetime.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 1f, 1f, 0f));
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            if (renderer != null && mat != null)
+            {
+                renderer.sharedMaterial = mat;
+            }
+
+            return ps;
         }
 
         private static GameObject BuildArcadeLauncherNozzle(Transform parent, Material matChrome, Material matGold, Material matAccent)

@@ -2,6 +2,7 @@ using HamsterPusher.Audio;
 using HamsterPusher.Config;
 using HamsterPusher.Core;
 using HamsterPusher.Mechanics;
+using HamsterPusher.UI;
 using UnityEngine;
 
 namespace HamsterPusher.Lottery
@@ -14,6 +15,7 @@ namespace HamsterPusher.Lottery
         [SerializeField] private DanceLotteryConfig lotteryConfig;
         [SerializeField] private ProceduralAudioManager audioManager;
         [SerializeField] private ChuckerVisualFeedback visualFeedback;
+        [SerializeField] private ArcadeVfxManager vfxManager;
 
         private void OnTriggerEnter(Collider other)
         {
@@ -40,6 +42,7 @@ namespace HamsterPusher.Lottery
             sessionState.TryEnqueueLotteryTicket(ticket, countAsChuckerHit: true);
             audioManager?.PlayChuckerHit();
             visualFeedback?.TriggerHitFlash();
+            vfxManager?.PlayChuckerSpark(transform.position);
         }
     }
 }

@@ -1,5 +1,6 @@
 using HamsterPusher.Audio;
 using HamsterPusher.Core;
+using HamsterPusher.UI;
 using UnityEngine;
 
 namespace HamsterPusher.Mechanics
@@ -16,6 +17,7 @@ namespace HamsterPusher.Mechanics
         [SerializeField] private CoinPool coinPool;
         [SerializeField] private GameSessionState sessionState;
         [SerializeField] private ProceduralAudioManager audioManager;
+        [SerializeField] private ArcadeVfxManager vfxManager;
 
         private void OnTriggerEnter(Collider other)
         {
@@ -30,6 +32,7 @@ namespace HamsterPusher.Mechanics
             {
                 sessionState.AddWonCoins(coin.Value);
                 audioManager?.PlayCoinWin();
+                vfxManager?.PlayWinCoinSparkle(coin.transform.position);
             }
 
             if (coinPool != null)

@@ -3,6 +3,7 @@ using HamsterPusher.Audio;
 using HamsterPusher.Config;
 using HamsterPusher.Core;
 using HamsterPusher.Mechanics;
+using HamsterPusher.UI;
 using UnityEngine;
 
 namespace HamsterPusher.Lottery
@@ -30,6 +31,7 @@ namespace HamsterPusher.Lottery
         [SerializeField] private Light mainDirectionalLight;
         [SerializeField] private Light[] jpcDiscoLights;
         [SerializeField] private ProceduralAudioManager audioManager;
+        [SerializeField] private ArcadeVfxManager vfxManager;
 
         public RushPhase CurrentPhase { get; private set; } = RushPhase.Inactive;
         public bool IsRushActive => CurrentPhase != RushPhase.Inactive;
@@ -122,6 +124,8 @@ namespace HamsterPusher.Lottery
             CurrentPhase = RushPhase.Intro;
             _targetCameraBlend = 1f;
             SetDiscoLightsActive(true);
+            vfxManager?.SetJpcConfettiActive(true);
+            vfxManager?.PlayStageBurst(45);
             RushHeadline = "ひまわりの種・収穫ラッシュ突入！";
             int jpTarget = config != null ? config.progressiveJpTargetStreak : 5;
             RushSubline = $"継続率 {(config != null ? Mathf.RoundToInt(config.continuationRate * 100f) : 80)}% / {jpTarget}連達成でプログレッシブJP！";
@@ -185,6 +189,7 @@ namespace HamsterPusher.Lottery
                         RushHeadline = "おかわり！！奇跡の復活！！";
                         RushSubline = "ハムスターが跳ね起きてラッシュ継続！";
                         audioManager?.PlayRevival();
+                        vfxManager?.PlayStageBurst(50);
 
                         if (hamsterActor != null)
                         {
@@ -213,6 +218,7 @@ namespace HamsterPusher.Lottery
 
             _targetCameraBlend = 0f;
             SetDiscoLightsActive(false);
+            vfxManager?.SetJpcConfettiActive(false);
 
             if (hamsterActor != null)
             {
@@ -238,6 +244,7 @@ namespace HamsterPusher.Lottery
             RushHeadline = $"継続！ {CurrentStreak}連達成！ +{roundPayout}枚！";
             RushSubline = BuildProgressSubline(jpTarget);
             audioManager?.PlayRushContinue();
+            vfxManager?.PlayStageBurst(28);
 
             if (hamsterActor != null)
             {
@@ -257,6 +264,7 @@ namespace HamsterPusher.Lottery
                 RushHeadline = $"PROGRESSIVE JP 獲得！！ +{jpAmount:N0}枚！！";
                 RushSubline = $"{CurrentStreak}連達成ボーナス！さらにラッシュ継続！";
                 audioManager?.PlayJpFanfare();
+                vfxManager?.PlayStageBurst(80);
 
                 EnqueueJpPayout(jpAmount);
 

@@ -3,6 +3,7 @@ using HamsterPusher.Audio;
 using HamsterPusher.Config;
 using HamsterPusher.Core;
 using HamsterPusher.Mechanics;
+using HamsterPusher.UI;
 using UnityEngine;
 
 namespace HamsterPusher.Lottery
@@ -24,6 +25,7 @@ namespace HamsterPusher.Lottery
         [SerializeField] private HamsterActorBase hamsterActor;
         [SerializeField] private JpcRushController jpcRushController;
         [SerializeField] private ProceduralAudioManager audioManager;
+        [SerializeField] private ArcadeVfxManager vfxManager;
 
         public LotteryPhase CurrentPhase { get; private set; } = LotteryPhase.Idle;
         public LotteryTicket? CurrentTicket { get; private set; }
@@ -174,9 +176,18 @@ namespace HamsterPusher.Lottery
             {
                 case DanceOutcomeType.Miss: audioManager.PlayMiss(); break;
                 case DanceOutcomeType.SmallWin: audioManager.PlaySmallWin(); break;
-                case DanceOutcomeType.MediumWin: audioManager.PlayMediumWin(); break;
-                case DanceOutcomeType.BigWin: audioManager.PlayBigWin(); break;
-                case DanceOutcomeType.JpcTrigger: audioManager.PlayJpcStart(); break;
+                case DanceOutcomeType.MediumWin:
+                    audioManager.PlayMediumWin();
+                    vfxManager?.PlayStageBurst(24);
+                    break;
+                case DanceOutcomeType.BigWin:
+                    audioManager.PlayBigWin();
+                    vfxManager?.PlayStageBurst(45);
+                    break;
+                case DanceOutcomeType.JpcTrigger:
+                    audioManager.PlayJpcStart();
+                    vfxManager?.PlayStageBurst(55);
+                    break;
             }
         }
 
