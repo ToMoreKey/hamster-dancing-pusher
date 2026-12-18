@@ -165,28 +165,24 @@ namespace HamsterPusher.Editor
             var machineRoot = new GameObject("PusherMachine_2Tier");
             var pusherController = machineRoot.AddComponent<TwoTierPusherController>();
 
-            // Base Static Table (Front drop edge at z = -2.5, width 4.5, top at y = 0.0)
+            // Base Static Table (Front drop edge at z = -2.5, width 4.1 so lateral pressure spills coins under side covers)
             var baseTable = CreateBox("LowerTable_Base", machineRoot.transform,
-                new Vector3(0f, -0.25f, 0.05f), new Vector3(4.5f, 0.5f, 5.1f),
+                new Vector3(0f, -0.25f, 0.05f), new Vector3(4.1f, 0.5f, 5.1f),
                 matStage, pmStage, LayerStage);
             // Chrome front lip trim + front medal tray skirt (leaves central drop gap visible for chucker)
             CreateVisualBox("BaseFrontLip_Chrome", baseTable.transform, new Vector3(0f, 0.42f, -0.505f), new Vector3(1.01f, 0.14f, 0.02f), matChrome);
-            CreateVisualBox("FrontTray_Back", machineRoot.transform, new Vector3(0f, -0.95f, -2.54f), new Vector3(4.6f, 0.55f, 0.10f), matWall);
+            CreateVisualBox("FrontTray_Back", machineRoot.transform, new Vector3(0f, -0.95f, -2.54f), new Vector3(4.4f, 0.55f, 0.10f), matWall);
             CreateVisualBox("FrontTray_Lip", machineRoot.transform, new Vector3(0f, -1.15f, -3.25f), new Vector3(4.8f, 0.16f, 0.14f), matChrome);
-
-            // Side-out gutter visuals (left & right recessed loss troughs)
-            CreateVisualBox("SideGutter_Left", machineRoot.transform, new Vector3(-2.78f, -0.58f, -1.70f), new Vector3(0.90f, 0.10f, 1.80f), matWall);
-            CreateVisualBox("SideGutter_Right", machineRoot.transform, new Vector3(2.78f, -0.58f, -1.70f), new Vector3(0.90f, 0.10f, 1.80f), matWall);
 
             // 2nd Tier Moving Pusher (Slim: height 0.34, y = 0.0..0.34, front moves z = -0.3 -> -1.4)
             var lowerPusher = CreateBox("LowerPusher_Moving", machineRoot.transform,
-                new Vector3(0f, 0.17f, 2.20f), new Vector3(4.3f, 0.34f, 5.0f),
+                new Vector3(0f, 0.17f, 2.20f), new Vector3(4.05f, 0.34f, 5.0f),
                 matPusherLower, pmPusher, LayerPusher, addKinematicRb: true);
             DecoratePusherTier(lowerPusher.transform, matBrassTrim, matChrome, matLedAmber);
 
             // 1st Tier Moving Pusher (Slim: height 0.34, y = 0.34..0.68, front moves z = +1.8 -> +0.8)
             var upperPusher = CreateBox("UpperPusher_Moving", machineRoot.transform,
-                new Vector3(0f, 0.51f, 3.80f), new Vector3(4.3f, 0.34f, 4.0f),
+                new Vector3(0f, 0.51f, 3.80f), new Vector3(4.05f, 0.34f, 4.0f),
                 matPusherUpper, pmPusher, LayerPusher, addKinematicRb: true);
             DecoratePusherTier(upperPusher.transform, matBrassTrim, matChrome, matLedCyan);
 
@@ -218,12 +214,9 @@ namespace HamsterPusher.Editor
             var discoLightL = CreateDiscoLight("JpcDiscoLight_L", machineRoot.transform, new Vector3(-1.4f, 4.4f, 2.7f), new Color(1f, 0.3f, 0.8f));
             var discoLightR = CreateDiscoLight("JpcDiscoLight_R", machineRoot.transform, new Vector3(1.4f, 4.4f, 2.7f), new Color(0.2f, 0.9f, 1f));
 
-            // Stepped Arcade Side Cabinets (end at z = -0.85 so z = -0.85..-2.50 is open for real side-out coin loss!)
+            // Stepped Arcade Side Cabinets + Covered Side-Out Loss Slits (no exposed holes, no blocking pins)
             BuildArcadeSideWall(machineRoot.transform, isLeft: true, matWall, matBrassTrim, matLedWarm, pmStage);
             BuildArcadeSideWall(machineRoot.transform, isLeft: false, matWall, matBrassTrim, matLedWarm, pmStage);
-
-            // Sparse brass pins along open side-out area (realistic partial deflection while letting excess coins fall off sides)
-            BuildSideEdgePins(machineRoot.transform, matBrassTrim, pmStage);
 
             // Arcade LED Chucker Gate (Mounted in the FRONT DROP CHUTE below the table edge so only dropped coins trigger dance!)
             var chuckerGo = new GameObject("ChuckerGate_CenterDrop");
@@ -237,18 +230,18 @@ namespace HamsterPusher.Editor
             var chuckerFeedback = BuildArcadeChuckerVisual(chuckerGo, matBrassTrim, matChucker);
 
             // Coin Collector Zones
-            // PlayerWin width = 4.3 (strictly inside front edge so side-dropped coins never count as Win)
+            // PlayerWin width = 3.9 (strictly inside front edge so side-dropped coins never count as Win)
             var winZone = CreateTriggerZone("Collector_PlayerWin", machineRoot.transform,
-                new Vector3(0f, -1.45f, -3.25f), new Vector3(4.3f, 0.8f, 1.8f),
+                new Vector3(0f, -1.45f, -3.25f), new Vector3(3.9f, 0.8f, 1.8f),
                 CoinCollectorZone.CollectorZoneType.PlayerWin, coinPool, sessionState, audioManager);
 
-            // SideOut zones positioned right outside table edges (|x| > 2.25) to catch every side-dropped coin as loss
+            // SideOut zones hidden right under the left/right side covers (|x| > 2.05) to quietly collect loss coins
             CreateTriggerZone("Collector_SideOut_Left", machineRoot.transform,
-                new Vector3(-3.15f, -0.95f, -1.55f), new Vector3(1.65f, 2.0f, 4.2f),
+                new Vector3(-2.75f, -0.65f, -1.25f), new Vector3(1.35f, 1.8f, 3.2f),
                 CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState, null);
 
             CreateTriggerZone("Collector_SideOut_Right", machineRoot.transform,
-                new Vector3(3.15f, -0.95f, -1.55f), new Vector3(1.65f, 2.0f, 4.2f),
+                new Vector3(2.75f, -0.65f, -1.25f), new Vector3(1.35f, 1.8f, 3.2f),
                 CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState, null);
 
             CreateTriggerZone("Collector_SafetyFloor", machineRoot.transform,
@@ -589,37 +582,29 @@ namespace HamsterPusher.Editor
             float sign = isLeft ? -1f : 1f;
             string tag = isLeft ? "Left" : "Right";
 
-            // Main collision wall ends at z = -0.85 to leave generous front side-out openings (z = -0.85..-2.50)
+            // Rear wall (z = +0.15 .. +2.80) keeps upper/middle pusher coins contained
             CreateBox($"SideWall_{tag}_Rear", parent,
-                new Vector3(sign * 2.35f, 1.25f, 0.975f), new Vector3(0.30f, 2.70f, 3.65f),
+                new Vector3(sign * 2.35f, 1.25f, 1.475f), new Vector3(0.30f, 2.70f, 2.65f),
                 matWall, pmStage, LayerStage);
-
-            // Stepped top gold trim & glowing inner arcade strip
             CreateVisualBox($"SideWall_{tag}_TopGold", parent,
-                new Vector3(sign * 2.35f, 2.63f, 0.975f), new Vector3(0.36f, 0.10f, 3.75f), matGold);
-            CreateVisualBox($"SideWall_{tag}_FrontPillarGold", parent,
-                new Vector3(sign * 2.35f, 1.25f, -0.87f), new Vector3(0.34f, 2.75f, 0.12f), matGold);
+                new Vector3(sign * 2.35f, 2.63f, 1.475f), new Vector3(0.36f, 0.10f, 2.75f), matGold);
             CreateVisualBox($"SideWall_{tag}_InnerNeon", parent,
-                new Vector3(sign * 2.18f, 1.55f, 0.95f), new Vector3(0.05f, 0.08f, 3.35f), matLedWarm);
-        }
+                new Vector3(sign * 2.18f, 1.55f, 1.45f), new Vector3(0.05f, 0.08f, 2.40f), matLedWarm);
 
-        private static void BuildSideEdgePins(Transform parent, Material matBrass, PhysicsMaterial pmStage)
-        {
-            // Only 2 sparse pins per side (gap 0.75 > coin diameter 0.56) so excess coins naturally spill into side-out loss
-            float[] pinZs = { -1.35f, -2.10f };
-            for (int side = -1; side <= 1; side += 2)
+            // Front covered side-deck (LID) over z = -2.55 .. +0.15, elevated at y = 0.34 so y = 0.0..0.30 is an open hidden loss slit!
+            CreateVisualBox($"SideCoverLid_{tag}_Main", parent,
+                new Vector3(sign * 2.58f, 0.42f, -1.20f), new Vector3(1.12f, 0.18f, 2.75f), matWall);
+            CreateVisualBox($"SideCoverLid_{tag}_InnerGoldTrim", parent,
+                new Vector3(sign * 2.04f, 0.44f, -1.20f), new Vector3(0.08f, 0.20f, 2.78f), matGold);
+            CreateVisualBox($"SideCoverLid_{tag}_OuterSkirt", parent,
+                new Vector3(sign * 3.12f, -0.15f, -1.20f), new Vector3(0.14f, 1.30f, 2.78f), matWall);
+
+            // Decorative embedded LED lamps along the top of the side cover (arcade cabinet look)
+            for (int i = 0; i < 4; i++)
             {
-                foreach (float z in pinZs)
-                {
-                    var pin = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    pin.name = side < 0 ? "EdgePin_L" : "EdgePin_R";
-                    pin.transform.SetParent(parent);
-                    pin.transform.position = new Vector3(side * 2.18f, 0.18f, z);
-                    pin.transform.localScale = new Vector3(0.08f, 0.18f, 0.08f);
-                    pin.layer = LayerStage;
-                    pin.GetComponent<MeshRenderer>().sharedMaterial = matBrass;
-                    pin.GetComponent<CapsuleCollider>().sharedMaterial = pmStage;
-                }
+                float z = Mathf.Lerp(-0.15f, -2.25f, i / 3f);
+                CreateVisualBox($"SideCoverLed_{tag}_{i}", parent,
+                    new Vector3(sign * 2.48f, 0.52f, z), new Vector3(0.18f, 0.04f, 0.24f), matLedWarm);
             }
         }
 
