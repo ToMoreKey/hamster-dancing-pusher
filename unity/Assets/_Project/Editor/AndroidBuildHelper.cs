@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
@@ -11,6 +12,8 @@ namespace HamsterPusher.Editor
     {
         private const string MainScenePath = "Assets/_Project/Scenes/M1_PhysicsPrototype.unity";
         private const string OutputDir = "Builds/Android";
+        private const string AsciiGradleHome = @"C:\dev\.gradle";
+        private const string AsciiTempDir = @"C:\dev\.tmp";
 
         private const string ProdPackageId = "com.tomorekey.hamsterdancingpusher";
         private const string ProdProductName = "Hamster Dancing Pusher";
@@ -72,8 +75,21 @@ namespace HamsterPusher.Editor
             string prevProductName = PlayerSettings.productName;
             string prevPackageId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
 
+            // Avoid Windows non-ASCII username path corruption in Gradle/Prefab .bat execution
+            Directory.CreateDirectory(AsciiGradleHome);
+            Directory.CreateDirectory(AsciiTempDir);
+            string prevGradleHome = Environment.GetEnvironmentVariable("GRADLE_USER_HOME");
+            string prevTemp = Environment.GetEnvironmentVariable("TEMP");
+            string prevTmp = Environment.GetEnvironmentVariable("TMP");
+            string prevGradleOpts = Environment.GetEnvironmentVariable("GRADLE_OPTS");
+
             try
             {
+                Environment.SetEnvironmentVariable("GRADLE_USER_HOME", AsciiGradleHome);
+                Environment.SetEnvironmentVariable("TEMP", AsciiTempDir);
+                Environment.SetEnvironmentVariable("TMP", AsciiTempDir);
+                Environment.SetEnvironmentVariable("GRADLE_OPTS", $"-Djava.io.tmpdir={AsciiTempDir.Replace("\\", "/")}");
+
                 PlayerSettings.productName = productName;
                 PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, packageId);
                 PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
@@ -112,7 +128,12 @@ namespace HamsterPusher.Editor
             }
             finally
             {
-                // Restore production settings so ProjectSettings.asset stays clean
+                // Restore environment variables and production settings so ProjectSettings.asset stays clean
+                Environment.SetEnvironmentVariable("GRADLE_USER_HOME", prevGradleHome);
+                Environment.SetEnvironmentVariable("TEMP", prevTemp);
+                Environment.SetEnvironmentVariable("TMP", prevTmp);
+                Environment.SetEnvironmentVariable("GRADLE_OPTS", prevGradleOpts);
+
                 PlayerSettings.productName = string.IsNullOrEmpty(prevProductName) ? ProdProductName : prevProductName;
                 PlayerSettings.SetApplicationIdentifier(
                     NamedBuildTarget.Android,
