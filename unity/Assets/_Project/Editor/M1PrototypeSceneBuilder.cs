@@ -220,15 +220,15 @@ namespace HamsterPusher.Editor
             BuildArcadeSideWall(machineRoot.transform, isLeft: true, matWall, matBrassTrim, matLedWarm, pmStage);
             BuildArcadeSideWall(machineRoot.transform, isLeft: false, matWall, matBrassTrim, matLedWarm, pmStage);
 
-            // Twin Arcade LED Chucker Gates (Half-size pockets on left & right of center in the front drop chute)
+            // Twin Arcade LED Chucker Gates (Physical walls + inner-only trigger so only coins falling INSIDE the pocket count)
             var chuckerGateL = CreateDropChucker(
                 "ChuckerGate_LeftDrop", machineRoot.transform,
                 new Vector3(-0.98f, -0.52f, -2.78f), gateId: 1,
-                matBrassTrim, matChucker, sessionState, audioManager);
+                matBrassTrim, matChucker, pmStage, sessionState, audioManager);
             var chuckerGateR = CreateDropChucker(
                 "ChuckerGate_RightDrop", machineRoot.transform,
                 new Vector3(0.98f, -0.52f, -2.78f), gateId: 2,
-                matBrassTrim, matChucker, sessionState, audioManager);
+                matBrassTrim, matChucker, pmStage, sessionState, audioManager);
 
             // Coin Collector Zones
             // PlayerWin width = 3.9 (strictly inside front edge so side-dropped coins never count as Win)
@@ -622,7 +622,7 @@ namespace HamsterPusher.Editor
 
         private static ChuckerGate CreateDropChucker(
             string name, Transform parent, Vector3 pos, int gateId,
-            Material matGold, Material matChuckerLed,
+            Material matGold, Material matChuckerLed, PhysicsMaterial pmStage,
             GameSessionState sessionState, ProceduralAudioManager audioManager)
         {
             var chuckerGo = new GameObject(name);
@@ -630,12 +630,14 @@ namespace HamsterPusher.Editor
             chuckerGo.transform.position = pos;
             chuckerGo.layer = LayerTrigger;
 
+            // Inner-only trigger seated below the rim so coins bouncing off walls never trigger lottery
             var chuckerBox = chuckerGo.AddComponent<BoxCollider>();
             chuckerBox.isTrigger = true;
-            chuckerBox.size = new Vector3(0.62f, 0.55f, 0.72f);
+            chuckerBox.center = new Vector3(0f, -0.08f, 0f);
+            chuckerBox.size = new Vector3(0.50f, 0.26f, 0.40f);
 
             var gate = chuckerGo.AddComponent<ChuckerGate>();
-            var feedback = BuildArcadeChuckerVisual(chuckerGo, matGold, matChuckerLed);
+            var feedback = BuildArcadeChuckerVisual(chuckerGo, matGold, matChuckerLed, pmStage);
 
             var so = new SerializedObject(gate);
             so.FindProperty("gateId").intValue = gateId;
@@ -647,17 +649,17 @@ namespace HamsterPusher.Editor
             return gate;
         }
 
-        private static ChuckerVisualFeedback BuildArcadeChuckerVisual(GameObject chuckerGo, Material matGold, Material matChuckerLed)
+        private static ChuckerVisualFeedback BuildArcadeChuckerVisual(GameObject chuckerGo, Material matGold, Material matChuckerLed, PhysicsMaterial pmStage)
         {
             var visualRoot = new GameObject("ChuckerVisualRoot");
             visualRoot.transform.SetParent(chuckerGo.transform);
             visualRoot.transform.localPosition = Vector3.zero;
 
-            // Half-size drop-pocket illuminated LED frame (width ~0.70)
-            var leftBar = CreateVisualBox("ChuckerPocket_L", visualRoot.transform, new Vector3(-0.32f, 0.05f, 0f), new Vector3(0.08f, 0.34f, 0.54f), matChuckerLed);
-            var rightBar = CreateVisualBox("ChuckerPocket_R", visualRoot.transform, new Vector3(0.32f, 0.05f, 0f), new Vector3(0.08f, 0.34f, 0.54f), matChuckerLed);
-            var frontBar = CreateVisualBox("ChuckerPocket_FrontLed", visualRoot.transform, new Vector3(0f, 0.14f, -0.27f), new Vector3(0.72f, 0.13f, 0.09f), matChuckerLed);
-            CreateVisualBox("ChuckerPocket_GoldTrim", visualRoot.transform, new Vector3(0f, 0.23f, -0.27f), new Vector3(0.78f, 0.05f, 0.11f), matGold);
+            // Physical pocket walls (LayerStage BoxColliders) enclosing inner opening (width 0.62 x depth 0.50 > coin dia 0.372)
+            var leftBar = CreatePocketWall("ChuckerPocket_L", visualRoot.transform, new Vector3(-0.34f, 0.06f, 0f), new Vector3(0.06f, 0.38f, 0.56f), matChuckerLed, pmStage);
+            var rightBar = CreatePocketWall("ChuckerPocket_R", visualRoot.transform, new Vector3(0.34f, 0.06f, 0f), new Vector3(0.06f, 0.38f, 0.56f), matChuckerLed, pmStage);
+            var frontBar = CreatePocketWall("ChuckerPocket_FrontLed", visualRoot.transform, new Vector3(0f, 0.06f, -0.28f), new Vector3(0.74f, 0.38f, 0.06f), matChuckerLed, pmStage);
+            CreateVisualBox("ChuckerPocket_GoldTrim", visualRoot.transform, new Vector3(0f, 0.27f, -0.28f), new Vector3(0.78f, 0.05f, 0.08f), matGold);
 
             var feedback = chuckerGo.AddComponent<ChuckerVisualFeedback>();
             SetField(feedback, "animatedRoot", visualRoot.transform);
@@ -668,6 +670,24 @@ namespace HamsterPusher.Editor
                 frontBar.GetComponent<MeshRenderer>()
             });
             return feedback;
+        }
+
+        private static GameObject CreatePocketWall(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat, PhysicsMaterial pmStage)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = scale;
+            go.layer = LayerStage;
+
+            var mr = go.GetComponent<MeshRenderer>();
+            if (mr != null) mr.sharedMaterial = mat;
+
+            var col = go.GetComponent<BoxCollider>();
+            if (col != null) col.sharedMaterial = pmStage;
+
+            return go;
         }
 
         private static GameObject CreateVisualCylinder(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat)
