@@ -326,6 +326,35 @@ namespace HamsterPusher.Editor
             Object.DestroyImmediate(tex);
         }
 
+        public static void GenerateGlowParticleTexture(string path)
+        {
+            const int size = 64;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x / (float)(size - 1)) * 2f - 1f;
+                    float v = (y / (float)(size - 1)) * 2f - 1f;
+                    float r = Mathf.Sqrt(u * u + v * v);
+
+                    // Bright circular core + 4-point sparkle cross
+                    float core = Mathf.Clamp01(1f - r * 1.15f);
+                    core = core * core;
+                    float crossX = Mathf.Clamp01(1f - Mathf.Abs(u) * 5.5f) * Mathf.Clamp01(1f - Mathf.Abs(v) * 1.05f);
+                    float crossY = Mathf.Clamp01(1f - Mathf.Abs(v) * 5.5f) * Mathf.Clamp01(1f - Mathf.Abs(u) * 1.05f);
+                    float alpha = Mathf.Clamp01(core + Mathf.Max(crossX, crossY) * 0.75f);
+
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+
+            tex.Apply();
+            SavePng(tex, path, isNormalMap: false);
+            Object.DestroyImmediate(tex);
+        }
+
         private static void SavePng(Texture2D tex, string assetPath, bool isNormalMap, bool wrapRepeat = false)
         {
             string dir = Path.GetDirectoryName(assetPath);
