@@ -23,7 +23,9 @@ unity/Recordings/
 *.csproj
 *.unityproj
 *.sln
+*.slnx
 *.suo
+unity/.vscode/
 *.tmp
 *.user
 *.userprefs
