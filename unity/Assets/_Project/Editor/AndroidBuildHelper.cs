@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.IO;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -10,10 +11,33 @@ namespace HamsterPusher.Editor
     {
         private const string MainScenePath = "Assets/_Project/Scenes/M1_PhysicsPrototype.unity";
         private const string OutputDir = "Builds/Android";
-        private const string ApkFileName = "hamster-dancing-pusher-dev.apk";
 
-        [MenuItem("HamsterPusher/Build Android APK (Dev)")]
-        public static void BuildDevApk()
+        private const string ProdPackageId = "com.tomorekey.hamsterdancingpusher";
+        private const string ProdProductName = "Hamster Dancing Pusher";
+        private const string TestPackageId = "com.tomorekey.hamsterdancingpusher.test";
+        private const string TestProductName = "Hamster Dancing Pusher TEST";
+
+        [MenuItem("HamsterPusher/Build Android APK (Test)")]
+        public static void BuildTestApk()
+        {
+            BuildApkInternal(
+                isTestBuild: true,
+                packageId: TestPackageId,
+                productName: TestProductName,
+                apkFileName: "hamster-dancing-pusher-test.apk");
+        }
+
+        [MenuItem("HamsterPusher/Build Android APK (Release)")]
+        public static void BuildReleaseApk()
+        {
+            BuildApkInternal(
+                isTestBuild: false,
+                packageId: ProdPackageId,
+                productName: ProdProductName,
+                apkFileName: "hamster-dancing-pusher-release.apk");
+        }
+
+        private static void BuildApkInternal(bool isTestBuild, string packageId, string productName, string apkFileName)
         {
             if (!File.Exists(MainScenePath))
             {
@@ -45,39 +69,54 @@ namespace HamsterPusher.Editor
                 }
             }
 
-            // Ensure Landscape & ARM64 / IL2CPP
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
-            PlayerSettings.allowedAutorotateToPortrait = false;
-            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
-            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
-            PlayerSettings.allowedAutorotateToLandscapeRight = true;
-            EditorUserBuildSettings.buildAppBundle = false;
+            string prevProductName = PlayerSettings.productName;
+            string prevPackageId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
 
-            if (!Directory.Exists(OutputDir))
+            try
             {
-                Directory.CreateDirectory(OutputDir);
+                PlayerSettings.productName = productName;
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, packageId);
+                PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+                PlayerSettings.allowedAutorotateToPortrait = false;
+                PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+                PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+                PlayerSettings.allowedAutorotateToLandscapeRight = true;
+                EditorUserBuildSettings.buildAppBundle = false;
+
+                if (!Directory.Exists(OutputDir))
+                {
+                    Directory.CreateDirectory(OutputDir);
+                }
+
+                string outputPath = Path.Combine(OutputDir, apkFileName);
+                var buildOptions = new BuildPlayerOptions
+                {
+                    scenes = new[] { MainScenePath },
+                    locationPathName = outputPath,
+                    target = BuildTarget.Android,
+                    options = isTestBuild ? BuildOptions.Development : BuildOptions.None
+                };
+
+                BuildReport report = BuildPipeline.BuildPlayer(buildOptions);
+                BuildSummary summary = report.summary;
+
+                if (summary.result == BuildResult.Succeeded)
+                {
+                    Debug.Log($"[HamsterPusher] Android APK ({productName}) built successfully: {outputPath} ({summary.totalSize / (1024f * 1024f):F1} MB)");
+                    EditorUtility.RevealInFinder(outputPath);
+                }
+                else
+                {
+                    Debug.LogError($"[HamsterPusher] Android APK build failed: {summary.result}");
+                }
             }
-
-            string outputPath = Path.Combine(OutputDir, ApkFileName);
-            var buildOptions = new BuildPlayerOptions
+            finally
             {
-                scenes = new[] { MainScenePath },
-                locationPathName = outputPath,
-                target = BuildTarget.Android,
-                options = BuildOptions.Development
-            };
-
-            BuildReport report = BuildPipeline.BuildPlayer(buildOptions);
-            BuildSummary summary = report.summary;
-
-            if (summary.result == BuildResult.Succeeded)
-            {
-                Debug.Log($"[HamsterPusher] Android Dev APK built successfully: {outputPath} ({summary.totalSize / (1024f * 1024f):F1} MB)");
-                EditorUtility.RevealInFinder(outputPath);
-            }
-            else
-            {
-                Debug.LogError($"[HamsterPusher] Android Dev APK build failed: {summary.result}");
+                // Restore production settings so ProjectSettings.asset stays clean
+                PlayerSettings.productName = string.IsNullOrEmpty(prevProductName) ? ProdProductName : prevProductName;
+                PlayerSettings.SetApplicationIdentifier(
+                    NamedBuildTarget.Android,
+                    string.IsNullOrEmpty(prevPackageId) ? ProdPackageId : prevPackageId);
             }
         }
     }
