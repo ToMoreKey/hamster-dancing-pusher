@@ -105,6 +105,8 @@ namespace HamsterPusher.Editor
 
             var coinConfig = LoadOrCreateAsset<CoinPhysicsConfig>(ConfigDir + "/CoinPhysicsConfig.asset");
             coinConfig.launchVelocity = new Vector3(0f, -2.0f, -0.25f);
+            coinConfig.initialNormalPoolSize = 420;
+            coinConfig.normalCoinThreshold = 320;
             EditorUtility.SetDirty(coinConfig);
 
             var danceConfig = LoadOrCreateAsset<DanceLotteryConfig>(ConfigDir + "/DanceLotteryConfig.asset");
@@ -113,9 +115,9 @@ namespace HamsterPusher.Editor
             var jpcConfig = LoadOrCreateAsset<JpcRushConfig>(ConfigDir + "/JpcRushConfig.asset");
             EditorUtility.SetDirty(jpcConfig);
 
-            // 4. Procedural Coin Meshes (24-seg rimmed visual + 16-seg lightweight convex collider) & Prefabs
-            var coinColliderMesh = CreateOrUpdateCoinMesh(MeshDir + "/CoinMesh_16Seg.asset", radius: 0.28f, height: 0.085f, segments: 16);
-            var coinVisualMesh = CabinetArtFactory.CreateOrUpdateRimmedCoinMesh(MeshDir + "/CoinMesh_Rim24Seg.asset", radius: 0.28f, height: 0.085f, segments: 24);
+            // 4. Procedural Coin Meshes (2/3 size: radius 0.186, height 0.060 for dense arcade feel) & Prefabs
+            var coinColliderMesh = CreateOrUpdateCoinMesh(MeshDir + "/CoinMesh_16Seg.asset", radius: 0.186f, height: 0.060f, segments: 16);
+            var coinVisualMesh = CabinetArtFactory.CreateOrUpdateRimmedCoinMesh(MeshDir + "/CoinMesh_Rim24Seg.asset", radius: 0.186f, height: 0.060f, segments: 24);
             var normalCoinPrefab = CreateCoinPrefab(PrefabDir + "/Coin_Normal.prefab", coinVisualMesh, coinColliderMesh, matCoinNormal, pmCoin, 1, false, 1.0f);
             var highCoinPrefab = CreateCoinPrefab(PrefabDir + "/Coin_HighValue.prefab", coinVisualMesh, coinColliderMesh, matCoinHigh, pmCoin, 10, true, 1.12f);
 
@@ -519,7 +521,7 @@ namespace HamsterPusher.Editor
             peg.transform.SetParent(parent);
             peg.transform.position = pos;
             peg.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            peg.transform.localScale = new Vector3(0.11f, 0.14f, 0.11f);
+            peg.transform.localScale = new Vector3(0.08f, 0.12f, 0.08f);
             peg.layer = LayerStage;
 
             var mr = peg.GetComponent<MeshRenderer>();

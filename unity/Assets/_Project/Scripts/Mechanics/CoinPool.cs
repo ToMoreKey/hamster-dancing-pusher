@@ -14,9 +14,9 @@ namespace HamsterPusher.Mechanics
 
         [Header("Initial Field Seed (M1 Prototype)")]
         [SerializeField] private bool seedOnStart = true;
-        [SerializeField] private int initialUpperCoins = 30;
-        [SerializeField] private int initialMiddleCoins = 55;
-        [SerializeField] private int initialLowerCoins = 75;
+        [SerializeField] private int initialUpperCoins = 45;
+        [SerializeField] private int initialMiddleCoins = 75;
+        [SerializeField] private int initialLowerCoins = 110;
         [SerializeField] private Bounds upperSeedBounds = new Bounds(new Vector3(0f, 0.85f, 2.15f), new Vector3(3.6f, 0.22f, 0.6f));
         [SerializeField] private Bounds middleSeedBounds = new Bounds(new Vector3(0f, 0.50f, 0.45f), new Vector3(3.6f, 0.22f, 1.3f));
         [SerializeField] private Bounds lowerSeedBounds = new Bounds(new Vector3(0f, 0.18f, -1.75f), new Vector3(3.8f, 0.22f, 1.1f));

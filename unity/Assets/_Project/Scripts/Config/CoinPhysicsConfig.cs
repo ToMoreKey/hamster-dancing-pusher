@@ -7,7 +7,7 @@ namespace HamsterPusher.Config
     {
         [Header("Pool & Value")]
         [Min(50)]
-        public int initialNormalPoolSize = 350;
+        public int initialNormalPoolSize = 420;
 
         [Min(10)]
         public int initialHighValuePoolSize = 60;
@@ -62,7 +62,7 @@ namespace HamsterPusher.Config
 
         [Tooltip("通常コインがこの枚数を超えたら高額メダルへ統合開始")]
         [Min(50)]
-        public int normalCoinThreshold = 260;
+        public int normalCoinThreshold = 320;
 
         [Tooltip("統合対象とする静止・低速コインの速度上限")]
         [Min(0.01f)]
