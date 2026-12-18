@@ -40,6 +40,7 @@ namespace HamsterPusher.Editor
             var pmCoin = CreateOrUpdatePhysicsMaterial(MaterialDir + "/PM_Coin.physicMaterial", 0.18f, 0.20f, 0.02f);
             var pmPusher = CreateOrUpdatePhysicsMaterial(MaterialDir + "/PM_Pusher.physicMaterial", 0.52f, 0.58f, 0.0f);
             var pmStage = CreateOrUpdatePhysicsMaterial(MaterialDir + "/PM_Stage.physicMaterial", 0.34f, 0.40f, 0.02f);
+            var pmPegBounce = CreateOrUpdatePhysicsMaterial(MaterialDir + "/PM_PegBounce.physicMaterial", 0.12f, 0.12f, 0.42f);
 
             // 2. Procedural Textures & URP Materials (Arcade Cabinet Iteration 1)
             CabinetArtFactory.GenerateCoinTextures(
@@ -104,7 +105,7 @@ namespace HamsterPusher.Editor
             EditorUtility.SetDirty(pusherConfig);
 
             var coinConfig = LoadOrCreateAsset<CoinPhysicsConfig>(ConfigDir + "/CoinPhysicsConfig.asset");
-            coinConfig.launchVelocity = new Vector3(0f, -2.0f, -0.25f);
+            coinConfig.launchVelocity = new Vector3(0f, -1.6f, 0f);
             coinConfig.initialNormalPoolSize = 420;
             coinConfig.normalCoinThreshold = 320;
             EditorUtility.SetDirty(coinConfig);
@@ -193,12 +194,12 @@ namespace HamsterPusher.Editor
                 matPusherUpper, pmPusher, LayerPusher, addKinematicRb: true);
             DecoratePusherTier(upperPusher.transform, matBrassTrim, matChrome, matLedCyan);
 
-            // Backboard (Decorative arcade backboard + brass pin pegs for realistic coin bounce)
+            // Backboard (Decorative arcade backboard + 3-row bouncy brass pegs + invisible front glass guide so coins truly bounce!)
             CreateBox("Backboard", machineRoot.transform,
                 new Vector3(0f, 1.62f, 2.75f), new Vector3(4.8f, 1.86f, 0.3f),
                 matBackboard, pmStage, LayerStage);
             CreateVisualBox("Backboard_TopTrim", machineRoot.transform, new Vector3(0f, 2.58f, 2.66f), new Vector3(4.95f, 0.12f, 0.36f), matBrassTrim);
-            BuildBackboardPegs(machineRoot.transform, matBrassTrim, pmStage);
+            BuildBackboardPegs(machineRoot.transform, matBrassTrim, pmPegBounce, pmStage);
 
             // Royal Arch Live Stage for Hamunigiri
             var hamsterStage = BuildArcadeLiveStage(
@@ -254,11 +255,11 @@ namespace HamsterPusher.Editor
                 new Vector3(0f, -4.0f, 0f), new Vector3(20f, 0.8f, 20f),
                 CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState, null);
 
-            // Coin Launcher (Metallic arcade shooter on a horizontal chrome rail)
-            CreateVisualBox("LauncherSlideRail", machineRoot.transform, new Vector3(0f, 2.66f, 2.38f), new Vector3(4.2f, 0.08f, 0.10f), matChrome);
+            // Coin Launcher (Aligned directly inside the backboard peg channel at z = 2.47 so coins hit pegs on the way down)
+            CreateVisualBox("LauncherSlideRail", machineRoot.transform, new Vector3(0f, 2.66f, 2.48f), new Vector3(4.2f, 0.08f, 0.10f), matChrome);
             var launcherGo = new GameObject("CoinLauncher");
             launcherGo.transform.SetParent(machineRoot.transform);
-            launcherGo.transform.position = new Vector3(0f, 2.55f, 2.25f);
+            launcherGo.transform.position = new Vector3(0f, 2.46f, 2.47f);
             var nozzleVisual = BuildArcadeLauncherNozzle(launcherGo.transform, matChrome, matBrassTrim, matNozzle);
             var coinLauncher = launcherGo.AddComponent<CoinLauncher>();
 
@@ -503,34 +504,45 @@ namespace HamsterPusher.Editor
             CreateVisualBox("SideTrim_R", pusherRoot, new Vector3(0.495f, 0.46f, 0f), new Vector3(0.015f, 0.12f, 1.0f), matGold);
         }
 
-        private static void BuildBackboardPegs(Transform parent, Material matBrass, PhysicsMaterial pmStage)
+        private static void BuildBackboardPegs(Transform parent, Material matBrass, PhysicsMaterial pmPegBounce, PhysicsMaterial pmStage)
         {
             var pegRoot = new GameObject("Backboard_BrassPegs");
             pegRoot.transform.SetParent(parent);
 
-            // Two staggered rows with generous horizontal spacing (0.95 > coin diameter 0.56) so coins never jam
-            float[] row1X = { -1.45f, -0.48f, 0.48f, 1.45f };
-            float[] row2X = { -0.96f, 0.0f, 0.96f };
+            // Invisible front glass pane at z = 2.32 keeps dropped coins inside the peg channel (z = 2.35..2.60) until y = 1.05
+            var glassGuide = new GameObject("Backboard_FrontGlassGuide");
+            glassGuide.transform.SetParent(pegRoot.transform);
+            glassGuide.transform.position = new Vector3(0f, 1.78f, 2.31f);
+            glassGuide.layer = LayerStage;
+            var glassCol = glassGuide.AddComponent<BoxCollider>();
+            glassCol.size = new Vector3(4.3f, 1.48f, 0.04f);
+            glassCol.sharedMaterial = pmStage;
 
-            foreach (float x in row1X) CreateBrassPeg(pegRoot.transform, new Vector3(x, 1.85f, 2.48f), matBrass, pmStage);
-            foreach (float x in row2X) CreateBrassPeg(pegRoot.transform, new Vector3(x, 1.32f, 2.48f), matBrass, pmStage);
+            // Three staggered rows of bouncy brass pegs spanning z = 2.34..2.60 (spacing ~0.78 > coin diameter 0.372)
+            float[] row1X = { -1.56f, -0.78f, 0.0f, 0.78f, 1.56f };
+            float[] row2X = { -1.17f, -0.39f, 0.39f, 1.17f };
+            float[] row3X = { -1.56f, -0.78f, 0.0f, 0.78f, 1.56f };
+
+            foreach (float x in row1X) CreateBrassPeg(pegRoot.transform, new Vector3(x, 2.08f, 2.47f), matBrass, pmPegBounce);
+            foreach (float x in row2X) CreateBrassPeg(pegRoot.transform, new Vector3(x, 1.66f, 2.47f), matBrass, pmPegBounce);
+            foreach (float x in row3X) CreateBrassPeg(pegRoot.transform, new Vector3(x, 1.24f, 2.47f), matBrass, pmPegBounce);
         }
 
-        private static void CreateBrassPeg(Transform parent, Vector3 pos, Material matBrass, PhysicsMaterial pmStage)
+        private static void CreateBrassPeg(Transform parent, Vector3 pos, Material matBrass, PhysicsMaterial pmPegBounce)
         {
             var peg = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             peg.name = "BrassPeg";
             peg.transform.SetParent(parent);
             peg.transform.position = pos;
             peg.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            peg.transform.localScale = new Vector3(0.08f, 0.12f, 0.08f);
+            peg.transform.localScale = new Vector3(0.085f, 0.14f, 0.085f);
             peg.layer = LayerStage;
 
             var mr = peg.GetComponent<MeshRenderer>();
             if (mr != null) mr.sharedMaterial = matBrass;
 
             var col = peg.GetComponent<CapsuleCollider>();
-            if (col != null) col.sharedMaterial = pmStage;
+            if (col != null) col.sharedMaterial = pmPegBounce;
         }
 
         private static GameObject BuildArcadeLiveStage(
@@ -546,21 +558,21 @@ namespace HamsterPusher.Editor
             CreateVisualBox("StageTrim_FrontGold", stageRoot.transform, new Vector3(0f, 2.68f, 2.51f), new Vector3(4.12f, 0.30f, 0.08f), matGold);
             CreateVisualBox("StageTrim_TopLip", stageRoot.transform, new Vector3(0f, 2.83f, 2.53f), new Vector3(4.16f, 0.06f, 0.14f), matChrome);
 
-            // Left & right stage columns
+            // Left & right stage columns (compact height so the full LED marquee arch fits cleanly inside the camera frame)
             for (int side = -1; side <= 1; side += 2)
             {
                 float x = side * 1.98f;
                 CreateVisualCylinder($"StageColumn_{(side < 0 ? "L" : "R")}", stageRoot.transform,
-                    new Vector3(x, 3.85f, 2.75f), new Vector3(0.24f, 1.05f, 0.24f), matGold);
+                    new Vector3(x, 3.55f, 2.75f), new Vector3(0.22f, 0.78f, 0.22f), matGold);
                 CreateVisualBox($"StageColumnCap_{(side < 0 ? "L" : "R")}", stageRoot.transform,
-                    new Vector3(x, 4.92f, 2.75f), new Vector3(0.36f, 0.14f, 0.36f), matChrome);
+                    new Vector3(x, 4.35f, 2.75f), new Vector3(0.34f, 0.12f, 0.34f), matChrome);
             }
 
-            // Overhead semicircular marquee arch + 11 glowing LED marquee bulbs
+            // Overhead semicircular marquee arch + 11 glowing LED marquee bulbs (visible within frame)
             int archSegments = 10;
-            float archRadiusX = 2.02f;
-            float archRadiusY = 0.85f;
-            Vector3 archCenter = new Vector3(0f, 4.88f, 2.75f);
+            float archRadiusX = 2.00f;
+            float archRadiusY = 0.56f;
+            Vector3 archCenter = new Vector3(0f, 4.32f, 2.75f);
 
             for (int i = 0; i <= archSegments; i++)
             {
