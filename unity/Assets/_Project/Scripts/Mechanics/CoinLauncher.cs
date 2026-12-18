@@ -22,12 +22,10 @@ namespace HamsterPusher.Mechanics
         [SerializeField] private float minX = -1.7f;
         [SerializeField] private float maxX = 1.7f;
         [SerializeField] private float autoSwingSpeed = 1.6f;
-        [SerializeField] private bool enableAutoSwingWhenIdle = true;
 
         private float _swingTime;
         private float _nextLaunchTime;
         private Vector3 _originLocalPos;
-        private bool _isPointerAiming;
 
         private void Awake()
         {
@@ -40,6 +38,11 @@ namespace HamsterPusher.Mechanics
 
         private void Update()
         {
+            // 投入口はタップ・長押し中も止まらず常時左右へスイングし続ける（実機仕様）
+            _swingTime += Time.deltaTime * autoSwingSpeed;
+            float t = 0.5f + 0.5f * Mathf.Sin(_swingTime);
+            SetNozzleX(Mathf.Lerp(minX, maxX, t));
+
             bool wantsFire = false;
             var pointer = Pointer.current;
 
@@ -48,28 +51,14 @@ namespace HamsterPusher.Mechanics
                 Vector2 screenPos = pointer.position.ReadValue();
                 if (!IsBlockedByUi(screenPos))
                 {
-                    _isPointerAiming = true;
-                    UpdateAimFromScreenPosition(screenPos);
                     wantsFire = true;
                 }
-            }
-            else
-            {
-                _isPointerAiming = false;
             }
 
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.spaceKey.isPressed)
             {
                 wantsFire = true;
-            }
-
-            if (!_isPointerAiming && enableAutoSwingWhenIdle)
-            {
-                _swingTime += Time.deltaTime * autoSwingSpeed;
-                float t = 0.5f + 0.5f * Mathf.Sin(_swingTime);
-                float x = Mathf.Lerp(minX, maxX, t);
-                SetNozzleX(x);
             }
 
             if (wantsFire && Time.time >= _nextLaunchTime)
@@ -91,16 +80,6 @@ namespace HamsterPusher.Mechanics
             }
 
             return false;
-        }
-
-        private void UpdateAimFromScreenPosition(Vector2 screenPos)
-        {
-            if (Screen.width <= 0) return;
-
-            // 横画面の中央領域 (20%〜80%) を投入口の左右レンジへマッピング
-            float normalizedX = Mathf.InverseLerp(Screen.width * 0.2f, Screen.width * 0.8f, screenPos.x);
-            float targetX = Mathf.Lerp(minX, maxX, normalizedX);
-            SetNozzleX(targetX);
         }
 
         private void SetNozzleX(float x)

@@ -8,6 +8,8 @@ namespace HamsterPusher.UI
 {
     public class PrototypeDebugHud : MonoBehaviour
     {
+        private const float VirtualHeight = 720f;
+
         [SerializeField] private GameSessionState sessionState;
         [SerializeField] private CoinPool coinPool;
         [SerializeField] private CoinPayoutShooter payoutShooter;
@@ -24,6 +26,7 @@ namespace HamsterPusher.UI
 
         private static Rect _leftPanelRect;
         private static Rect _rightPanelRect;
+        private static float _lastUiScale = 1f;
 
         private bool _showDebugPanel;
         private float _fpsTimer;
@@ -46,7 +49,8 @@ namespace HamsterPusher.UI
 
         public static bool IsScreenPointOverHud(Vector2 screenPoint)
         {
-            Vector2 guiPos = new Vector2(screenPoint.x, Screen.height - screenPoint.y);
+            float scale = Mathf.Max(0.1f, _lastUiScale);
+            Vector2 guiPos = new Vector2(screenPoint.x / scale, (Screen.height - screenPoint.y) / scale);
             return _leftPanelRect.Contains(guiPos) || _rightPanelRect.Contains(guiPos);
         }
 
@@ -66,9 +70,6 @@ namespace HamsterPusher.UI
         {
             if (_boxStyle != null) return;
 
-            float scale = Mathf.Clamp(Screen.height / 720f, 0.85f, 2.0f);
-            int fontSize = Mathf.RoundToInt(17f * scale);
-
             _boxStyle = new GUIStyle(GUI.skin.box)
             {
                 padding = new RectOffset(12, 12, 10, 10)
@@ -76,20 +77,20 @@ namespace HamsterPusher.UI
 
             _headerStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = Mathf.RoundToInt(19f * scale),
+                fontSize = 18,
                 fontStyle = FontStyle.Bold,
                 normal = { textColor = new Color(1f, 0.9f, 0.35f) }
             };
 
             _labelStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = fontSize,
+                fontSize = 16,
                 normal = { textColor = Color.white }
             };
 
             _bannerStyle = new GUIStyle(GUI.skin.box)
             {
-                fontSize = Mathf.RoundToInt(16f * scale),
+                fontSize = 15,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
                 wordWrap = true,
@@ -98,7 +99,7 @@ namespace HamsterPusher.UI
 
             _rushTitleStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = Mathf.RoundToInt(24f * scale),
+                fontSize = 23,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
                 normal = { textColor = new Color(1f, 0.92f, 0.25f) }
@@ -106,7 +107,7 @@ namespace HamsterPusher.UI
 
             _rushSubStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = Mathf.RoundToInt(17f * scale),
+                fontSize = 16,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
                 normal = { textColor = Color.white }
@@ -114,13 +115,13 @@ namespace HamsterPusher.UI
 
             _buttonStyle = new GUIStyle(GUI.skin.button)
             {
-                fontSize = Mathf.RoundToInt(15f * scale),
+                fontSize = 14,
                 fontStyle = FontStyle.Bold
             };
 
             _seedBadgeStyle = new GUIStyle(GUI.skin.box)
             {
-                fontSize = Mathf.RoundToInt(14f * scale),
+                fontSize = 14,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter
             };
@@ -130,30 +131,37 @@ namespace HamsterPusher.UI
         {
             EnsureStyles();
 
-            float margin = 16f;
-            float panelW = Mathf.Clamp(Screen.width * 0.24f, 260f, 380f);
-            float leftH = _showDebugPanel
-                ? Mathf.Clamp(Screen.height * 0.66f, 390f, 540f)
-                : Mathf.Clamp(Screen.height * 0.30f, 185f, 240f);
-            float rightH = _showDebugPanel
-                ? Mathf.Clamp(Screen.height * 0.84f, 500f, 650f)
-                : Mathf.Clamp(Screen.height * 0.39f, 240f, 305f);
+            // 仮想高さ 720px 基準で均一スケーリング（高解像度 Android 端末でも文字・ボタンが切れない）
+            float uiScale = Screen.height / VirtualHeight;
+            _lastUiScale = uiScale;
+            float vw = Screen.width / uiScale;
+            float vh = VirtualHeight;
+
+            Matrix4x4 prevMatrix = GUI.matrix;
+            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
+
+            float margin = 14f;
+            float panelW = Mathf.Clamp(vw * 0.25f, 290f, 340f);
+            float leftH = _showDebugPanel ? 430f : 205f;
+            float rightH = _showDebugPanel ? 470f : 220f;
 
             _leftPanelRect = new Rect(margin, margin, panelW, leftH);
-            _rightPanelRect = new Rect(Screen.width - panelW - margin, margin, panelW, rightH);
+            _rightPanelRect = new Rect(vw - panelW - margin, margin, panelW, rightH);
 
             DrawLeftPanel(_leftPanelRect);
             DrawRightPanel(_rightPanelRect);
 
             if (jpcRushController != null && jpcRushController.IsRushActive)
             {
-                DrawJpcRushBanner();
+                DrawJpcRushBanner(vw);
             }
 
-            float guideW = Mathf.Min(Screen.width * 0.52f, 640f);
-            float guideH = 36f;
-            Rect guideRect = new Rect((Screen.width - guideW) * 0.5f, Screen.height - guideH - 12f, guideW, guideH);
-            GUI.Box(guideRect, "画面中央をタップ/長押しでコイン投入・左右スワイプで照準 (PC: Space連射)", _boxStyle);
+            float guideW = Mathf.Min(vw * 0.48f, 560f);
+            float guideH = 34f;
+            Rect guideRect = new Rect((vw - guideW) * 0.5f, vh - guideH - 10f, guideW, guideH);
+            GUI.Box(guideRect, "画面中央をタップ／長押しでコイン投入（投入口は左右にスイング）", _boxStyle);
+
+            GUI.matrix = prevMatrix;
         }
 
         private void DrawLeftPanel(Rect rect)
@@ -173,7 +181,7 @@ namespace HamsterPusher.UI
             GUILayout.Space(6);
             if (lotteryController != null)
             {
-                GUILayout.Box(lotteryController.LastResultBanner, _bannerStyle, GUILayout.Height(44));
+                GUILayout.Box(lotteryController.LastResultBanner, _bannerStyle, GUILayout.Height(46));
 
                 if (_showDebugPanel)
                 {
@@ -221,23 +229,7 @@ namespace HamsterPusher.UI
         {
             GUILayout.BeginArea(rect, _boxStyle);
 
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("COINS", _headerStyle);
-            if (audioManager != null)
-            {
-                string muteLabel = audioManager.IsMuted ? "SE: OFF" : "SE: ON";
-                if (GUILayout.Button(muteLabel, _buttonStyle, GUILayout.Width(76), GUILayout.Height(26)))
-                {
-                    audioManager.ToggleMute();
-                    saveDataManager?.Save();
-                }
-            }
-            if (GUILayout.Button(_showDebugPanel ? "DEBUG ▲" : "DEBUG ▼", _buttonStyle, GUILayout.Width(90), GUILayout.Height(26)))
-            {
-                _showDebugPanel = !_showDebugPanel;
-            }
-            GUILayout.EndHorizontal();
-
+            GUILayout.Label("COINS & SETTINGS", _headerStyle);
             GUILayout.Space(4);
 
             if (sessionState != null)
@@ -249,20 +241,35 @@ namespace HamsterPusher.UI
                 }
             }
 
+            GUILayout.Space(4);
+            GUILayout.BeginHorizontal();
+            if (audioManager != null)
+            {
+                string muteLabel = audioManager.IsMuted ? "SE: OFF" : "SE: ON";
+                if (GUILayout.Button(muteLabel, _buttonStyle, GUILayout.Height(28)))
+                {
+                    audioManager.ToggleMute();
+                    saveDataManager?.Save();
+                }
+            }
             if (visualSettingsManager != null)
             {
-                string reflLabel = visualSettingsManager.CoinReflectionEnabled ? "メダル反射: ON" : "メダル反射: OFF";
+                string reflLabel = visualSettingsManager.CoinReflectionEnabled ? "反射: ON" : "反射: OFF";
                 if (GUILayout.Button(reflLabel, _buttonStyle, GUILayout.Height(28)))
                 {
                     visualSettingsManager.ToggleCoinReflection();
                     saveDataManager?.Save();
                 }
             }
+            if (GUILayout.Button(_showDebugPanel ? "DEBUG ▲" : "DEBUG ▼", _buttonStyle, GUILayout.Height(28)))
+            {
+                _showDebugPanel = !_showDebugPanel;
+            }
+            GUILayout.EndHorizontal();
 
-            // 枯渇時／救済補給ボタン（通常画面でも利用可能）
             if (recoveryManager != null)
             {
-                GUILayout.Space(4);
+                GUILayout.Space(6);
                 bool canRescue = recoveryManager.CanClaimRescue;
                 string rescueText = canRescue
                     ? $"救済補給 (+{recoveryManager.RescueBonusCoins}枚 / Ad)"
@@ -323,12 +330,12 @@ namespace HamsterPusher.UI
                 if (i < queue.Count)
                 {
                     GUI.contentColor = GetSeedGuiColor(queue[i].SeedColor);
-                    GUILayout.Box("●", _seedBadgeStyle, GUILayout.Width(22), GUILayout.Height(24));
+                    GUILayout.Box("●", _seedBadgeStyle, GUILayout.Width(24), GUILayout.Height(24));
                 }
                 else
                 {
                     GUI.contentColor = new Color(0.45f, 0.45f, 0.45f, 0.7f);
-                    GUILayout.Box("·", _seedBadgeStyle, GUILayout.Width(22), GUILayout.Height(24));
+                    GUILayout.Box("·", _seedBadgeStyle, GUILayout.Width(24), GUILayout.Height(24));
                 }
             }
             GUI.contentColor = prevContent;
@@ -346,11 +353,11 @@ namespace HamsterPusher.UI
             };
         }
 
-        private void DrawJpcRushBanner()
+        private void DrawJpcRushBanner(float virtualWidth)
         {
-            float bannerW = Mathf.Clamp(Screen.width * 0.46f, 420f, 680f);
+            float bannerW = Mathf.Clamp(virtualWidth * 0.44f, 440f, 640f);
             float bannerH = 82f;
-            Rect rect = new Rect((Screen.width - bannerW) * 0.5f, 14f, bannerW, bannerH);
+            Rect rect = new Rect((virtualWidth - bannerW) * 0.5f, 14f, bannerW, bannerH);
 
             Color prevBg = GUI.backgroundColor;
             GUI.backgroundColor = jpcRushController.CurrentPhase == JpcRushController.RushPhase.JpAwarded
