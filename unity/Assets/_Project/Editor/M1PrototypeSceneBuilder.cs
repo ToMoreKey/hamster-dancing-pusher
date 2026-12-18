@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using System.IO;
 using HamsterPusher.Audio;
 using HamsterPusher.Config;
@@ -9,6 +10,8 @@ using HamsterPusher.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 namespace HamsterPusher.Editor
@@ -117,6 +120,8 @@ namespace HamsterPusher.Editor
             var jpcConfig = LoadOrCreateAsset<JpcRushConfig>(ConfigDir + "/JpcRushConfig.asset");
             EditorUtility.SetDirty(jpcConfig);
 
+            var postProcessProfile = CreateOrUpdatePostProcessProfile(ConfigDir + "/ArcadePostProcessProfile.asset");
+
             // 4. Procedural Coin Meshes (2/3 size: radius 0.186, height 0.060 for dense arcade feel) & Prefabs
             var coinColliderMesh = CreateOrUpdateCoinMesh(MeshDir + "/CoinMesh_16Seg.asset", radius: 0.186f, height: 0.060f, segments: 16);
             var coinVisualMesh = CabinetArtFactory.CreateOrUpdateRimmedCoinMesh(MeshDir + "/CoinMesh_Rim24Seg.asset", radius: 0.186f, height: 0.060f, segments: 24);
@@ -129,27 +134,41 @@ namespace HamsterPusher.Editor
             // 5. Build M1_PhysicsPrototype Scene
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            // Camera (Landscape framing for 2-tier pusher + rear hamster stage)
+            // Camera (Landscape framing + URP Post-Processing Bloom/ACES + FXAA)
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.08f, 0.10f, 0.15f);
+            cam.backgroundColor = new Color(0.04f, 0.05f, 0.09f);
             cam.fieldOfView = 46f;
             cam.nearClipPlane = 0.2f;
             cam.farClipPlane = 100f;
+            var urpCamData = camGo.AddComponent<UniversalAdditionalCameraData>();
+            urpCamData.renderPostProcessing = true;
+            urpCamData.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
             camGo.AddComponent<AudioListener>();
             camGo.transform.position = new Vector3(0f, 5.8f, -8.8f);
             camGo.transform.rotation = Quaternion.Euler(26f, 0f, 0f);
 
-            // Lighting
+            // Arcade Ambient & Lighting (Dark arcade room + warm overhead key + stage accent + ReflectionProbe)
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.14f, 0.18f, 0.30f);
+            RenderSettings.ambientEquatorColor = new Color(0.18f, 0.16f, 0.22f);
+            RenderSettings.ambientGroundColor = new Color(0.06f, 0.06f, 0.09f);
+
             var lightGo = new GameObject("Directional Light");
             var light = lightGo.AddComponent<Light>();
             light.type = LightType.Directional;
-            light.intensity = 1.25f;
-            light.color = new Color(1f, 0.97f, 0.92f);
+            light.intensity = 1.05f;
+            light.color = new Color(1f, 0.96f, 0.90f);
             light.shadows = LightShadows.Soft;
-            lightGo.transform.rotation = Quaternion.Euler(50f, -25f, 0f);
+            lightGo.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
+
+            // Global URP Volume (Bloom + ACES Tonemapping + subtle Vignette)
+            var volumeGo = new GameObject("Global PostProcess Volume");
+            var globalVolume = volumeGo.AddComponent<Volume>();
+            globalVolume.isGlobal = true;
+            globalVolume.priority = 1f;
 
             // Core Managers
             var managersRoot = new GameObject("--- Managers ---");
@@ -161,6 +180,7 @@ namespace HamsterPusher.Editor
             var recoveryManager = managersRoot.AddComponent<CoinRecoveryManager>();
             var lotteryController = managersRoot.AddComponent<DanceLotteryController>();
             var jpcRushController = managersRoot.AddComponent<JpcRushController>();
+            var cabinetLightController = managersRoot.AddComponent<CabinetLightController>();
             var debugHud = managersRoot.AddComponent<PrototypeDebugHud>();
 
             var coinContainer = new GameObject("CoinPoolContainer");
@@ -202,10 +222,17 @@ namespace HamsterPusher.Editor
             CreateVisualBox("Backboard_TopTrim", machineRoot.transform, new Vector3(0f, 2.58f, 2.66f), new Vector3(4.95f, 0.12f, 0.36f), matBrassTrim);
             BuildBackboardPegs(machineRoot.transform, matBrassTrim, pmPegBounce, pmGlassZeroFriction);
 
-            // Royal Arch Live Stage for Hamunigiri
+            // Royal Arch Live Stage for Hamunigiri (returns marquee LED renderers for CabinetLightController)
+            var marqueeLedList = new List<MeshRenderer>(16);
+            var sideLedList = new List<MeshRenderer>(16);
             var hamsterStage = BuildArcadeLiveStage(
                 machineRoot.transform,
-                matHamsterStage, matBrassTrim, matChrome, matLedWarm, pmStage);
+                matHamsterStage, matBrassTrim, matChrome, matLedWarm, pmStage, marqueeLedList);
+
+            // Cabinet Accent Point Lights (warm field gleam + hamster stage spotlight) + OnAwake ReflectionProbe for metallic coins
+            CreateCabinetAccentLight("FieldWarmLight", machineRoot.transform, new Vector3(0f, 3.2f, -0.4f), new Color(1.0f, 0.92f, 0.76f), intensity: 4.5f, range: 9.0f);
+            CreateCabinetAccentLight("StageSpotLight", machineRoot.transform, new Vector3(0f, 4.4f, 1.9f), new Color(1.0f, 0.96f, 0.88f), intensity: 3.8f, range: 7.5f);
+            CreateCabinetReflectionProbe(machineRoot.transform, new Vector3(0f, 2.0f, 0.4f));
 
             // Hamster Actor on top of the rear dance stage:
             // Prefer user's custom 3D/2D Prefab (Hamster_Custom.prefab) if present; otherwise build placeholder.
@@ -224,8 +251,8 @@ namespace HamsterPusher.Editor
             var discoLightR = CreateDiscoLight("JpcDiscoLight_R", machineRoot.transform, new Vector3(1.4f, 4.4f, 2.7f), new Color(0.2f, 0.9f, 1f));
 
             // Stepped Arcade Side Cabinets + Covered Side-Out Loss Slits (no exposed holes, no blocking pins)
-            BuildArcadeSideWall(machineRoot.transform, isLeft: true, matWall, matBrassTrim, matLedWarm, pmStage);
-            BuildArcadeSideWall(machineRoot.transform, isLeft: false, matWall, matBrassTrim, matLedWarm, pmStage);
+            BuildArcadeSideWall(machineRoot.transform, isLeft: true, matWall, matBrassTrim, matLedWarm, pmStage, sideLedList);
+            BuildArcadeSideWall(machineRoot.transform, isLeft: false, matWall, matBrassTrim, matLedWarm, pmStage, sideLedList);
 
             // Twin Arcade LED Chucker Gates (Physical walls + inner-only trigger so only coins falling INSIDE the pocket count)
             var chuckerGateL = CreateDropChucker(
@@ -275,6 +302,9 @@ namespace HamsterPusher.Editor
             coinConfig = AssetDatabase.LoadAssetAtPath<CoinPhysicsConfig>(ConfigDir + "/CoinPhysicsConfig.asset");
             danceConfig = AssetDatabase.LoadAssetAtPath<DanceLotteryConfig>(ConfigDir + "/DanceLotteryConfig.asset");
             jpcConfig = AssetDatabase.LoadAssetAtPath<JpcRushConfig>(ConfigDir + "/JpcRushConfig.asset");
+            postProcessProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ConfigDir + "/ArcadePostProcessProfile.asset");
+            globalVolume.sharedProfile = postProcessProfile;
+            EditorUtility.SetDirty(globalVolume);
             var normalCoinGo = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/Coin_Normal.prefab");
             var highCoinGo = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/Coin_HighValue.prefab");
             normalCoinPrefab = normalCoinGo != null ? normalCoinGo.GetComponent<CoinEntity>() : null;
@@ -335,6 +365,11 @@ namespace HamsterPusher.Editor
             SetField(jpcRushController, "mainDirectionalLight", light);
             SetObjectArrayField(jpcRushController, "jpcDiscoLights", new Object[] { discoLightL, discoLightR });
             SetField(jpcRushController, "audioManager", audioManager);
+
+            SetField(cabinetLightController, "lotteryController", lotteryController);
+            SetField(cabinetLightController, "jpcRushController", jpcRushController);
+            SetObjectArrayField(cabinetLightController, "marqueeLedRenderers", marqueeLedList.ToArray());
+            SetObjectArrayField(cabinetLightController, "sideLedRenderers", sideLedList.ToArray());
 
             SetField(debugHud, "sessionState", sessionState);
             SetField(debugHud, "coinPool", coinPool);
@@ -547,7 +582,8 @@ namespace HamsterPusher.Editor
         }
 
         private static GameObject BuildArcadeLiveStage(
-            Transform parent, Material matStageVelvet, Material matGold, Material matChrome, Material matLedWarm, PhysicsMaterial pmStage)
+            Transform parent, Material matStageVelvet, Material matGold, Material matChrome, Material matLedWarm,
+            PhysicsMaterial pmStage, List<MeshRenderer> marqueeLedsOut)
         {
             var stageRoot = new GameObject("HamsterLiveStage_Arcade");
             stageRoot.transform.SetParent(parent);
@@ -587,14 +623,16 @@ namespace HamsterPusher.Editor
                 seg.transform.localRotation = Quaternion.Euler(0f, 0f, tangentDeg);
 
                 // Glowing LED marquee bulb on front face of arch
-                CreateVisualSphere($"StageMarqueeLed_{i}", stageRoot.transform, pos + new Vector3(0f, 0f, -0.14f), Vector3.one * 0.14f, matLedWarm);
+                var bulb = CreateVisualSphere($"StageMarqueeLed_{i}", stageRoot.transform, pos + new Vector3(0f, 0f, -0.14f), Vector3.one * 0.14f, matLedWarm);
+                marqueeLedsOut?.Add(bulb.GetComponent<MeshRenderer>());
             }
 
             return deck;
         }
 
         private static void BuildArcadeSideWall(
-            Transform parent, bool isLeft, Material matWall, Material matGold, Material matLedWarm, PhysicsMaterial pmStage)
+            Transform parent, bool isLeft, Material matWall, Material matGold, Material matLedWarm,
+            PhysicsMaterial pmStage, List<MeshRenderer> sideLedsOut)
         {
             float sign = isLeft ? -1f : 1f;
             string tag = isLeft ? "Left" : "Right";
@@ -620,9 +658,70 @@ namespace HamsterPusher.Editor
             for (int i = 0; i < 4; i++)
             {
                 float z = Mathf.Lerp(-0.15f, -2.25f, i / 3f);
-                CreateVisualBox($"SideCoverLed_{tag}_{i}", parent,
+                var lamp = CreateVisualBox($"SideCoverLed_{tag}_{i}", parent,
                     new Vector3(sign * 2.48f, 0.52f, z), new Vector3(0.18f, 0.04f, 0.24f), matLedWarm);
+                sideLedsOut?.Add(lamp.GetComponent<MeshRenderer>());
             }
+        }
+
+        private static VolumeProfile CreateOrUpdatePostProcessProfile(string path)
+        {
+            var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
+            if (profile == null)
+            {
+                profile = ScriptableObject.CreateInstance<VolumeProfile>();
+                AssetDatabase.CreateAsset(profile, path);
+            }
+
+            if (!profile.TryGet<Bloom>(out var bloom))
+            {
+                bloom = profile.Add<Bloom>(true);
+            }
+            bloom.threshold.Override(0.92f);
+            bloom.intensity.Override(0.55f);
+            bloom.scatter.Override(0.62f);
+
+            if (!profile.TryGet<Tonemapping>(out var tonemapping))
+            {
+                tonemapping = profile.Add<Tonemapping>(true);
+            }
+            tonemapping.mode.Override(TonemappingMode.ACES);
+
+            if (!profile.TryGet<Vignette>(out var vignette))
+            {
+                vignette = profile.Add<Vignette>(true);
+            }
+            vignette.intensity.Override(0.22f);
+            vignette.smoothness.Override(0.35f);
+
+            EditorUtility.SetDirty(profile);
+            return profile;
+        }
+
+        private static void CreateCabinetAccentLight(string name, Transform parent, Vector3 pos, Color color, float intensity, float range)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent);
+            go.transform.position = pos;
+            var l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = color;
+            l.intensity = intensity;
+            l.range = range;
+            l.shadows = LightShadows.None;
+        }
+
+        private static void CreateCabinetReflectionProbe(Transform parent, Vector3 pos)
+        {
+            var go = new GameObject("CabinetReflectionProbe");
+            go.transform.SetParent(parent);
+            go.transform.position = pos;
+            var probe = go.AddComponent<ReflectionProbe>();
+            probe.mode = ReflectionProbeMode.Realtime;
+            probe.refreshMode = ReflectionProbeRefreshMode.OnAwake;
+            probe.resolution = 128;
+            probe.size = new Vector3(12f, 10f, 12f);
+            probe.intensity = 1.25f;
         }
 
         private static GameObject BuildArcadeLauncherNozzle(Transform parent, Material matChrome, Material matGold, Material matAccent)
