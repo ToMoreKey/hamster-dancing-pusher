@@ -171,8 +171,13 @@ namespace HamsterPusher.Editor
             var baseTable = CreateBox("LowerTable_Base", machineRoot.transform,
                 new Vector3(0f, -0.25f, 0.05f), new Vector3(4.1f, 0.5f, 5.1f),
                 matStage, pmStage, LayerStage);
-            // Chrome front lip trim + front medal tray skirt (leaves central drop gap visible for chucker)
-            CreateVisualBox("BaseFrontLip_Chrome", baseTable.transform, new Vector3(0f, 0.42f, -0.505f), new Vector3(1.01f, 0.14f, 0.02f), matChrome);
+            // Realistic arcade front uphill lip slope (+6.5 deg toward -Z) so coins build up tension and spill laterally into side-out loss
+            var frontSlope = CreateBox("FrontEdge_UphillSlope", machineRoot.transform,
+                new Vector3(0f, -0.015f, -2.20f), new Vector3(4.1f, 0.12f, 0.68f),
+                matChrome, pmStage, LayerStage);
+            frontSlope.transform.localRotation = Quaternion.Euler(6.5f, 0f, 0f);
+
+            // Front medal tray skirt (leaves central drop gap visible for chuckers)
             CreateVisualBox("FrontTray_Back", machineRoot.transform, new Vector3(0f, -0.95f, -2.54f), new Vector3(4.4f, 0.55f, 0.10f), matWall);
             CreateVisualBox("FrontTray_Lip", machineRoot.transform, new Vector3(0f, -1.15f, -3.25f), new Vector3(4.8f, 0.16f, 0.14f), matChrome);
 
@@ -634,7 +639,7 @@ namespace HamsterPusher.Editor
             var chuckerBox = chuckerGo.AddComponent<BoxCollider>();
             chuckerBox.isTrigger = true;
             chuckerBox.center = new Vector3(0f, -0.08f, 0f);
-            chuckerBox.size = new Vector3(0.50f, 0.26f, 0.40f);
+            chuckerBox.size = new Vector3(0.42f, 0.26f, 0.38f);
 
             var gate = chuckerGo.AddComponent<ChuckerGate>();
             var feedback = BuildArcadeChuckerVisual(chuckerGo, matGold, matChuckerLed, pmStage);
@@ -655,11 +660,11 @@ namespace HamsterPusher.Editor
             visualRoot.transform.SetParent(chuckerGo.transform);
             visualRoot.transform.localPosition = Vector3.zero;
 
-            // Physical pocket walls (LayerStage BoxColliders) enclosing inner opening (width 0.62 x depth 0.50 > coin dia 0.372)
-            var leftBar = CreatePocketWall("ChuckerPocket_L", visualRoot.transform, new Vector3(-0.34f, 0.06f, 0f), new Vector3(0.06f, 0.38f, 0.56f), matChuckerLed, pmStage);
-            var rightBar = CreatePocketWall("ChuckerPocket_R", visualRoot.transform, new Vector3(0.34f, 0.06f, 0f), new Vector3(0.06f, 0.38f, 0.56f), matChuckerLed, pmStage);
-            var frontBar = CreatePocketWall("ChuckerPocket_FrontLed", visualRoot.transform, new Vector3(0f, 0.06f, -0.28f), new Vector3(0.74f, 0.38f, 0.06f), matChuckerLed, pmStage);
-            CreateVisualBox("ChuckerPocket_GoldTrim", visualRoot.transform, new Vector3(0f, 0.27f, -0.28f), new Vector3(0.78f, 0.05f, 0.08f), matGold);
+            // Physical pocket walls (LayerStage BoxColliders) enclosing slightly tighter opening (width 0.52 x depth 0.46)
+            var leftBar = CreatePocketWall("ChuckerPocket_L", visualRoot.transform, new Vector3(-0.29f, 0.06f, 0f), new Vector3(0.06f, 0.38f, 0.52f), matChuckerLed, pmStage);
+            var rightBar = CreatePocketWall("ChuckerPocket_R", visualRoot.transform, new Vector3(0.29f, 0.06f, 0f), new Vector3(0.06f, 0.38f, 0.52f), matChuckerLed, pmStage);
+            var frontBar = CreatePocketWall("ChuckerPocket_FrontLed", visualRoot.transform, new Vector3(0f, 0.06f, -0.26f), new Vector3(0.64f, 0.38f, 0.06f), matChuckerLed, pmStage);
+            CreateVisualBox("ChuckerPocket_GoldTrim", visualRoot.transform, new Vector3(0f, 0.27f, -0.26f), new Vector3(0.68f, 0.05f, 0.08f), matGold);
 
             var feedback = chuckerGo.AddComponent<ChuckerVisualFeedback>();
             SetField(feedback, "animatedRoot", visualRoot.transform);
