@@ -18,6 +18,7 @@ namespace HamsterPusher.Editor
         private const string RootPath = "Assets/_Project";
         private const string ConfigDir = RootPath + "/Config";
         private const string MaterialDir = RootPath + "/Materials";
+        private const string TextureDir = RootPath + "/Art/Textures";
         private const string MeshDir = RootPath + "/Meshes";
         private const string PrefabDir = RootPath + "/Prefabs";
         private const string CustomHamsterPrefabPath = PrefabDir + "/Hamster_Custom.prefab";
@@ -40,22 +41,58 @@ namespace HamsterPusher.Editor
             var pmPusher = CreateOrUpdatePhysicsMaterial(MaterialDir + "/PM_Pusher.physicMaterial", 0.52f, 0.58f, 0.0f);
             var pmStage = CreateOrUpdatePhysicsMaterial(MaterialDir + "/PM_Stage.physicMaterial", 0.34f, 0.40f, 0.02f);
 
-            // 2. URP Materials (GPU Instancing enabled)
-            var matCoinNormal = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_CoinNormal.mat", new Color(0.95f, 0.78f, 0.22f), 0.75f, 0.65f);
-            var matCoinHigh = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_CoinHighValue.mat", new Color(0.90f, 0.22f, 0.30f), 0.80f, 0.70f);
-            var matPusherUpper = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_PusherUpper.mat", new Color(0.28f, 0.62f, 0.92f), 0.2f, 0.45f);
-            var matPusherLower = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_PusherLower.mat", new Color(0.20f, 0.36f, 0.72f), 0.2f, 0.45f);
-            var matStage = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Stage.mat", new Color(0.18f, 0.22f, 0.28f), 0.1f, 0.35f);
-            var matWall = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Wall.mat", new Color(0.32f, 0.36f, 0.44f), 0.15f, 0.3f);
-            var matChucker = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Chucker.mat", new Color(0.15f, 0.90f, 0.85f), 0.1f, 0.6f);
-            var matHamsterStage = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterStage.mat", new Color(0.92f, 0.62f, 0.25f), 0.1f, 0.35f);
-            var matNozzle = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Nozzle.mat", new Color(0.95f, 0.35f, 0.20f), 0.2f, 0.5f);
+            // 2. Procedural Textures & URP Materials (Arcade Cabinet Iteration 1)
+            CabinetArtFactory.GenerateCoinTextures(
+                TextureDir + "/Tex_CoinNormal_Albedo.png",
+                TextureDir + "/Tex_CoinNormal_Normal.png",
+                new Color(0.95f, 0.76f, 0.18f),
+                new Color(1.00f, 0.90f, 0.42f));
+            CabinetArtFactory.GenerateCoinTextures(
+                TextureDir + "/Tex_CoinHigh_Albedo.png",
+                TextureDir + "/Tex_CoinHigh_Normal.png",
+                new Color(0.88f, 0.16f, 0.24f),
+                new Color(1.00f, 0.48f, 0.52f));
+            CabinetArtFactory.GenerateDeckTexture(
+                TextureDir + "/Tex_PusherDeck.png",
+                new Color(0.11f, 0.20f, 0.36f),
+                new Color(0.22f, 0.38f, 0.62f),
+                diamondPattern: false);
+            CabinetArtFactory.GenerateDeckTexture(
+                TextureDir + "/Tex_BaseDeck.png",
+                new Color(0.10f, 0.12f, 0.17f),
+                new Color(0.18f, 0.22f, 0.29f),
+                diamondPattern: true);
+            CabinetArtFactory.GenerateBackboardTexture(TextureDir + "/Tex_Backboard.png");
+
+            var texCoinNormA = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureDir + "/Tex_CoinNormal_Albedo.png");
+            var texCoinNormN = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureDir + "/Tex_CoinNormal_Normal.png");
+            var texCoinHighA = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureDir + "/Tex_CoinHigh_Albedo.png");
+            var texCoinHighN = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureDir + "/Tex_CoinHigh_Normal.png");
+            var texPusherDeck = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureDir + "/Tex_PusherDeck.png");
+            var texBaseDeck = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureDir + "/Tex_BaseDeck.png");
+            var texBackboard = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureDir + "/Tex_Backboard.png");
+
+            var matCoinNormal = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_CoinNormal.mat", Color.white, 0.88f, 0.76f, texCoinNormA, texCoinNormN);
+            var matCoinHigh = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_CoinHighValue.mat", Color.white, 0.85f, 0.78f, texCoinHighA, texCoinHighN);
+            var matPusherUpper = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_PusherUpper.mat", new Color(0.85f, 0.95f, 1.0f), 0.55f, 0.62f, texPusherDeck);
+            var matPusherLower = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_PusherLower.mat", new Color(0.65f, 0.78f, 0.96f), 0.55f, 0.58f, texPusherDeck);
+            var matStage = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Stage.mat", Color.white, 0.35f, 0.48f, texBaseDeck);
+            var matWall = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Wall.mat", new Color(0.13f, 0.15f, 0.21f), 0.45f, 0.50f);
+            var matBackboard = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Backboard.mat", Color.white, 0.25f, 0.45f, texBackboard);
+            var matChrome = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Chrome.mat", new Color(0.84f, 0.88f, 0.94f), 0.92f, 0.86f);
+            var matBrassTrim = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_BrassTrim.mat", new Color(0.96f, 0.76f, 0.24f), 0.88f, 0.78f);
+            var matChucker = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Chucker.mat", new Color(0.15f, 0.92f, 0.98f), 0.2f, 0.7f, emissionColor: new Color(0.10f, 0.80f, 0.95f) * 1.6f);
+            var matLedWarm = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_LedWarm.mat", new Color(1.0f, 0.92f, 0.58f), 0.1f, 0.8f, emissionColor: new Color(1.0f, 0.82f, 0.32f) * 2.4f);
+            var matLedCyan = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_LedCyan.mat", new Color(0.30f, 0.95f, 1.0f), 0.1f, 0.8f, emissionColor: new Color(0.15f, 0.85f, 1.0f) * 2.0f);
+            var matLedAmber = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_LedAmber.mat", new Color(1.0f, 0.65f, 0.15f), 0.1f, 0.8f, emissionColor: new Color(1.0f, 0.55f, 0.10f) * 2.0f);
+            var matHamsterStage = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterStage.mat", new Color(0.45f, 0.12f, 0.18f), 0.25f, 0.55f);
+            var matNozzle = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Nozzle.mat", new Color(0.90f, 0.24f, 0.22f), 0.60f, 0.72f);
             var matHamsterFur = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterFur.mat", new Color(0.92f, 0.72f, 0.45f), 0.05f, 0.25f);
             var matHamsterBelly = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterBelly.mat", new Color(0.98f, 0.95f, 0.88f), 0.0f, 0.2f);
             var matHamsterDark = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterDark.mat", new Color(0.08f, 0.08f, 0.10f), 0.3f, 0.7f);
             var matHamsterPink = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterPink.mat", new Color(0.96f, 0.58f, 0.65f), 0.0f, 0.3f);
             var matGold = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterGold.mat", new Color(1.0f, 0.84f, 0.15f), 0.92f, 0.85f);
-            var matMirrorBall = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_MirrorBall.mat", new Color(0.85f, 0.95f, 1.0f), 0.95f, 0.95f);
+            var matMirrorBall = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_MirrorBall.mat", new Color(0.85f, 0.95f, 1.0f), 0.95f, 0.95f, emissionColor: new Color(0.75f, 0.90f, 1.0f) * 1.4f);
 
             // 3. Config ScriptableObjects (sync slim 2-tier moving pusher defaults)
             var pusherConfig = LoadOrCreateAsset<PusherConfig>(ConfigDir + "/PusherConfig.asset");
@@ -76,10 +113,11 @@ namespace HamsterPusher.Editor
             var jpcConfig = LoadOrCreateAsset<JpcRushConfig>(ConfigDir + "/JpcRushConfig.asset");
             EditorUtility.SetDirty(jpcConfig);
 
-            // 4. Procedural 16-segment Coin Mesh & Prefabs
-            var coinMesh = CreateOrUpdateCoinMesh(MeshDir + "/CoinMesh_16Seg.asset", radius: 0.28f, height: 0.085f, segments: 16);
-            var normalCoinPrefab = CreateCoinPrefab(PrefabDir + "/Coin_Normal.prefab", coinMesh, matCoinNormal, pmCoin, 1, false, 1.0f);
-            var highCoinPrefab = CreateCoinPrefab(PrefabDir + "/Coin_HighValue.prefab", coinMesh, matCoinHigh, pmCoin, 10, true, 1.12f);
+            // 4. Procedural Coin Meshes (24-seg rimmed visual + 16-seg lightweight convex collider) & Prefabs
+            var coinColliderMesh = CreateOrUpdateCoinMesh(MeshDir + "/CoinMesh_16Seg.asset", radius: 0.28f, height: 0.085f, segments: 16);
+            var coinVisualMesh = CabinetArtFactory.CreateOrUpdateRimmedCoinMesh(MeshDir + "/CoinMesh_Rim24Seg.asset", radius: 0.28f, height: 0.085f, segments: 24);
+            var normalCoinPrefab = CreateCoinPrefab(PrefabDir + "/Coin_Normal.prefab", coinVisualMesh, coinColliderMesh, matCoinNormal, pmCoin, 1, false, 1.0f);
+            var highCoinPrefab = CreateCoinPrefab(PrefabDir + "/Coin_HighValue.prefab", coinVisualMesh, coinColliderMesh, matCoinHigh, pmCoin, 10, true, 1.12f);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -128,28 +166,37 @@ namespace HamsterPusher.Editor
             var pusherController = machineRoot.AddComponent<TwoTierPusherController>();
 
             // Base Static Table (Front drop edge at z = -2.5, top at y = 0.0)
-            CreateBox("LowerTable_Base", machineRoot.transform,
+            var baseTable = CreateBox("LowerTable_Base", machineRoot.transform,
                 new Vector3(0f, -0.25f, 0.05f), new Vector3(4.6f, 0.5f, 5.1f),
                 matStage, pmStage, LayerStage);
+            // Chrome front lip trim + front medal tray skirt
+            CreateVisualBox("BaseFrontLip_Chrome", baseTable.transform, new Vector3(0f, 0.42f, -0.505f), new Vector3(1.01f, 0.14f, 0.02f), matChrome);
+            CreateVisualBox("FrontTray_Back", machineRoot.transform, new Vector3(0f, -0.82f, -2.56f), new Vector3(4.8f, 0.65f, 0.12f), matWall);
+            CreateVisualBox("FrontTray_Lip", machineRoot.transform, new Vector3(0f, -1.05f, -3.15f), new Vector3(5.0f, 0.18f, 0.14f), matChrome);
 
             // 2nd Tier Moving Pusher (Slim: height 0.34, y = 0.0..0.34, front moves z = -0.3 -> -1.4)
             var lowerPusher = CreateBox("LowerPusher_Moving", machineRoot.transform,
                 new Vector3(0f, 0.17f, 2.20f), new Vector3(4.3f, 0.34f, 5.0f),
                 matPusherLower, pmPusher, LayerPusher, addKinematicRb: true);
+            DecoratePusherTier(lowerPusher.transform, matBrassTrim, matChrome, matLedAmber);
 
             // 1st Tier Moving Pusher (Slim: height 0.34, y = 0.34..0.68, front moves z = +1.8 -> +0.8)
             var upperPusher = CreateBox("UpperPusher_Moving", machineRoot.transform,
                 new Vector3(0f, 0.51f, 3.80f), new Vector3(4.3f, 0.34f, 4.0f),
                 matPusherUpper, pmPusher, LayerPusher, addKinematicRb: true);
+            DecoratePusherTier(upperPusher.transform, matBrassTrim, matChrome, matLedCyan);
 
-            // Backboard (Front face at z = +2.6, bottom at y = 0.69 right above 1st tier pusher)
+            // Backboard (Decorative arcade backboard + brass pin pegs for realistic coin bounce)
             CreateBox("Backboard", machineRoot.transform,
                 new Vector3(0f, 1.62f, 2.75f), new Vector3(4.8f, 1.86f, 0.3f),
-                matWall, pmStage, LayerStage);
+                matBackboard, pmStage, LayerStage);
+            CreateVisualBox("Backboard_TopTrim", machineRoot.transform, new Vector3(0f, 2.58f, 2.66f), new Vector3(4.95f, 0.12f, 0.36f), matBrassTrim);
+            BuildBackboardPegs(machineRoot.transform, matBrassTrim, pmStage);
 
-            var hamsterStage = CreateBox("HamsterDanceStage_Placeholder", machineRoot.transform,
-                new Vector3(0f, 2.68f, 3.35f), new Vector3(3.8f, 0.30f, 1.6f),
-                matHamsterStage, pmStage, LayerStage);
+            // Royal Arch Live Stage for Hamunigiri
+            var hamsterStage = BuildArcadeLiveStage(
+                machineRoot.transform,
+                matHamsterStage, matBrassTrim, matChrome, matLedWarm, pmStage);
 
             // Hamster Actor on top of the rear dance stage:
             // Prefer user's custom 3D/2D Prefab (Hamster_Custom.prefab) if present; otherwise build placeholder.
@@ -167,23 +214,20 @@ namespace HamsterPusher.Editor
             var discoLightL = CreateDiscoLight("JpcDiscoLight_L", machineRoot.transform, new Vector3(-1.4f, 4.4f, 2.7f), new Color(1f, 0.3f, 0.8f));
             var discoLightR = CreateDiscoLight("JpcDiscoLight_R", machineRoot.transform, new Vector3(1.4f, 4.4f, 2.7f), new Color(0.2f, 0.9f, 1f));
 
-            // Side Walls (leave front side-out gaps near z = -2.5..-1.4)
-            CreateBox("SideWall_Left_Rear", machineRoot.transform,
-                new Vector3(-2.35f, 1.25f, 0.70f), new Vector3(0.3f, 2.7f, 4.2f),
-                matWall, pmStage, LayerStage);
-            CreateBox("SideWall_Right_Rear", machineRoot.transform,
-                new Vector3(2.35f, 1.25f, 0.70f), new Vector3(0.3f, 2.7f, 4.2f),
-                matWall, pmStage, LayerStage);
+            // Stepped Arcade Side Cabinets + Gold Moldings + Neon Accent Strips
+            BuildArcadeSideWall(machineRoot.transform, isLeft: true, matWall, matBrassTrim, matLedWarm, pmStage);
+            BuildArcadeSideWall(machineRoot.transform, isLeft: false, matWall, matBrassTrim, matLedWarm, pmStage);
 
-            // Front Side-Out Deflectors (low rails near front corners)
+            // Front Side-Out Deflectors (low chrome rails + brass edge pins)
             CreateBox("SideRail_Left_Front", machineRoot.transform,
-                new Vector3(-2.35f, 0.08f, -1.95f), new Vector3(0.25f, 0.16f, 1.1f),
-                matWall, pmStage, LayerStage);
+                new Vector3(-2.35f, 0.08f, -1.95f), new Vector3(0.22f, 0.16f, 1.1f),
+                matChrome, pmStage, LayerStage);
             CreateBox("SideRail_Right_Front", machineRoot.transform,
-                new Vector3(2.35f, 0.08f, -1.95f), new Vector3(0.25f, 0.16f, 1.1f),
-                matWall, pmStage, LayerStage);
+                new Vector3(2.35f, 0.08f, -1.95f), new Vector3(0.22f, 0.16f, 1.1f),
+                matChrome, pmStage, LayerStage);
+            BuildSideEdgePins(machineRoot.transform, matBrassTrim, pmStage);
 
-            // Chucker Gate (Center of base table near front edge)
+            // Arcade LED Chucker Gate (Center of base table near front edge + hit flash feedback)
             var chuckerGo = new GameObject("ChuckerGate_Center");
             chuckerGo.transform.SetParent(machineRoot.transform);
             chuckerGo.transform.position = new Vector3(0f, 0.20f, -2.05f);
@@ -192,11 +236,7 @@ namespace HamsterPusher.Editor
             chuckerBox.isTrigger = true;
             chuckerBox.size = new Vector3(1.0f, 0.45f, 0.35f);
             var chuckerGate = chuckerGo.AddComponent<ChuckerGate>();
-
-            // Chucker visual pillars (non-colliding visual markers)
-            CreateVisualBox("ChuckerPillar_L", chuckerGo.transform, new Vector3(-0.56f, 0.18f, 0f), new Vector3(0.12f, 0.48f, 0.18f), matChucker);
-            CreateVisualBox("ChuckerPillar_R", chuckerGo.transform, new Vector3(0.56f, 0.18f, 0f), new Vector3(0.12f, 0.48f, 0.18f), matChucker);
-            CreateVisualBox("ChuckerArch_Top", chuckerGo.transform, new Vector3(0f, 0.44f, 0f), new Vector3(1.24f, 0.10f, 0.18f), matChucker);
+            var chuckerFeedback = BuildArcadeChuckerVisual(chuckerGo, matBrassTrim, matChucker);
 
             // Coin Collector Zones
             var winZone = CreateTriggerZone("Collector_PlayerWin", machineRoot.transform,
@@ -215,11 +255,12 @@ namespace HamsterPusher.Editor
                 new Vector3(0f, -4.0f, 0f), new Vector3(20f, 0.8f, 20f),
                 CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState, null);
 
-            // Coin Launcher (Top swinging nozzle positioned right in front of backboard above 1st tier)
+            // Coin Launcher (Metallic arcade shooter on a horizontal chrome rail)
+            CreateVisualBox("LauncherSlideRail", machineRoot.transform, new Vector3(0f, 2.66f, 2.38f), new Vector3(4.2f, 0.08f, 0.10f), matChrome);
             var launcherGo = new GameObject("CoinLauncher");
             launcherGo.transform.SetParent(machineRoot.transform);
             launcherGo.transform.position = new Vector3(0f, 2.55f, 2.25f);
-            var nozzleVisual = CreateVisualBox("NozzleVisual", launcherGo.transform, Vector3.zero, new Vector3(0.46f, 0.28f, 0.46f), matNozzle);
+            var nozzleVisual = BuildArcadeLauncherNozzle(launcherGo.transform, matChrome, matBrassTrim, matNozzle);
             var coinLauncher = launcherGo.AddComponent<CoinLauncher>();
 
             // Coin Payout Shooter (Top chute for win payouts)
@@ -278,6 +319,7 @@ namespace HamsterPusher.Editor
             SetField(chuckerGate, "sessionState", sessionState);
             SetField(chuckerGate, "lotteryConfig", danceConfig);
             SetField(chuckerGate, "audioManager", audioManager);
+            SetField(chuckerGate, "visualFeedback", chuckerFeedback);
 
             SetField(lotteryController, "config", danceConfig);
             SetField(lotteryController, "sessionState", sessionState);
@@ -454,6 +496,189 @@ namespace HamsterPusher.Editor
             return go;
         }
 
+        private static void DecoratePusherTier(Transform pusherRoot, Material matGold, Material matChrome, Material matLed)
+        {
+            // Local coordinates are scaled by pusherRoot.localScale (4.3, 0.34, 4.0~5.0)
+            CreateVisualBox("FrontTrim_GoldTop", pusherRoot, new Vector3(0f, 0.42f, -0.503f), new Vector3(1.005f, 0.16f, 0.015f), matGold);
+            CreateVisualBox("FrontLed_Strip", pusherRoot, new Vector3(0f, 0.02f, -0.504f), new Vector3(0.94f, 0.22f, 0.012f), matLed);
+            CreateVisualBox("FrontTrim_ChromeBot", pusherRoot, new Vector3(0f, -0.38f, -0.503f), new Vector3(1.005f, 0.16f, 0.015f), matChrome);
+            CreateVisualBox("SideTrim_L", pusherRoot, new Vector3(-0.495f, 0.46f, 0f), new Vector3(0.015f, 0.12f, 1.0f), matGold);
+            CreateVisualBox("SideTrim_R", pusherRoot, new Vector3(0.495f, 0.46f, 0f), new Vector3(0.015f, 0.12f, 1.0f), matGold);
+        }
+
+        private static void BuildBackboardPegs(Transform parent, Material matBrass, PhysicsMaterial pmStage)
+        {
+            var pegRoot = new GameObject("Backboard_BrassPegs");
+            pegRoot.transform.SetParent(parent);
+
+            // Two staggered rows with generous horizontal spacing (0.95 > coin diameter 0.56) so coins never jam
+            float[] row1X = { -1.45f, -0.48f, 0.48f, 1.45f };
+            float[] row2X = { -0.96f, 0.0f, 0.96f };
+
+            foreach (float x in row1X) CreateBrassPeg(pegRoot.transform, new Vector3(x, 1.85f, 2.48f), matBrass, pmStage);
+            foreach (float x in row2X) CreateBrassPeg(pegRoot.transform, new Vector3(x, 1.32f, 2.48f), matBrass, pmStage);
+        }
+
+        private static void CreateBrassPeg(Transform parent, Vector3 pos, Material matBrass, PhysicsMaterial pmStage)
+        {
+            var peg = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            peg.name = "BrassPeg";
+            peg.transform.SetParent(parent);
+            peg.transform.position = pos;
+            peg.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            peg.transform.localScale = new Vector3(0.11f, 0.14f, 0.11f);
+            peg.layer = LayerStage;
+
+            var mr = peg.GetComponent<MeshRenderer>();
+            if (mr != null) mr.sharedMaterial = matBrass;
+
+            var col = peg.GetComponent<CapsuleCollider>();
+            if (col != null) col.sharedMaterial = pmStage;
+        }
+
+        private static GameObject BuildArcadeLiveStage(
+            Transform parent, Material matStageVelvet, Material matGold, Material matChrome, Material matLedWarm, PhysicsMaterial pmStage)
+        {
+            var stageRoot = new GameObject("HamsterLiveStage_Arcade");
+            stageRoot.transform.SetParent(parent);
+
+            // Velvet stage platform + gold trim skirt
+            var deck = CreateBox("StagePlatform_Main", stageRoot.transform,
+                new Vector3(0f, 2.68f, 3.35f), new Vector3(4.0f, 0.28f, 1.65f),
+                matStageVelvet, pmStage, LayerStage);
+            CreateVisualBox("StageTrim_FrontGold", stageRoot.transform, new Vector3(0f, 2.68f, 2.51f), new Vector3(4.12f, 0.30f, 0.08f), matGold);
+            CreateVisualBox("StageTrim_TopLip", stageRoot.transform, new Vector3(0f, 2.83f, 2.53f), new Vector3(4.16f, 0.06f, 0.14f), matChrome);
+
+            // Left & right stage columns
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float x = side * 1.98f;
+                CreateVisualCylinder($"StageColumn_{(side < 0 ? "L" : "R")}", stageRoot.transform,
+                    new Vector3(x, 3.85f, 2.75f), new Vector3(0.24f, 1.05f, 0.24f), matGold);
+                CreateVisualBox($"StageColumnCap_{(side < 0 ? "L" : "R")}", stageRoot.transform,
+                    new Vector3(x, 4.92f, 2.75f), new Vector3(0.36f, 0.14f, 0.36f), matChrome);
+            }
+
+            // Overhead semicircular marquee arch + 11 glowing LED marquee bulbs
+            int archSegments = 10;
+            float archRadiusX = 2.02f;
+            float archRadiusY = 0.85f;
+            Vector3 archCenter = new Vector3(0f, 4.88f, 2.75f);
+
+            for (int i = 0; i <= archSegments; i++)
+            {
+                float t = i / (float)archSegments;
+                float angle = Mathf.Lerp(Mathf.PI, 0f, t);
+                Vector3 pos = archCenter + new Vector3(Mathf.Cos(angle) * archRadiusX, Mathf.Sin(angle) * archRadiusY, 0f);
+
+                // Arch frame block
+                var seg = CreateVisualBox($"StageArchSeg_{i}", stageRoot.transform, pos, new Vector3(0.46f, 0.18f, 0.24f), matGold);
+                float tangentDeg = (t - 0.5f) * -72f;
+                seg.transform.localRotation = Quaternion.Euler(0f, 0f, tangentDeg);
+
+                // Glowing LED marquee bulb on front face of arch
+                CreateVisualSphere($"StageMarqueeLed_{i}", stageRoot.transform, pos + new Vector3(0f, 0f, -0.14f), Vector3.one * 0.14f, matLedWarm);
+            }
+
+            return deck;
+        }
+
+        private static void BuildArcadeSideWall(
+            Transform parent, bool isLeft, Material matWall, Material matGold, Material matLedWarm, PhysicsMaterial pmStage)
+        {
+            float sign = isLeft ? -1f : 1f;
+            string tag = isLeft ? "Left" : "Right";
+
+            // Main collision wall
+            CreateBox($"SideWall_{tag}_Rear", parent,
+                new Vector3(sign * 2.35f, 1.25f, 0.70f), new Vector3(0.30f, 2.70f, 4.20f),
+                matWall, pmStage, LayerStage);
+
+            // Stepped top gold trim & glowing inner arcade strip
+            CreateVisualBox($"SideWall_{tag}_TopGold", parent,
+                new Vector3(sign * 2.35f, 2.63f, 0.70f), new Vector3(0.36f, 0.10f, 4.30f), matGold);
+            CreateVisualBox($"SideWall_{tag}_FrontPillarGold", parent,
+                new Vector3(sign * 2.35f, 1.25f, -1.42f), new Vector3(0.34f, 2.75f, 0.12f), matGold);
+            CreateVisualBox($"SideWall_{tag}_InnerNeon", parent,
+                new Vector3(sign * 2.18f, 1.55f, 0.65f), new Vector3(0.05f, 0.08f, 3.85f), matLedWarm);
+        }
+
+        private static void BuildSideEdgePins(Transform parent, Material matBrass, PhysicsMaterial pmStage)
+        {
+            float[] pinZs = { -1.55f, -1.95f, -2.35f };
+            for (int side = -1; side <= 1; side += 2)
+            {
+                foreach (float z in pinZs)
+                {
+                    var pin = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    pin.name = side < 0 ? "EdgePin_L" : "EdgePin_R";
+                    pin.transform.SetParent(parent);
+                    pin.transform.position = new Vector3(side * 2.24f, 0.20f, z);
+                    pin.transform.localScale = new Vector3(0.09f, 0.20f, 0.09f);
+                    pin.layer = LayerStage;
+                    pin.GetComponent<MeshRenderer>().sharedMaterial = matBrass;
+                    pin.GetComponent<CapsuleCollider>().sharedMaterial = pmStage;
+                }
+            }
+        }
+
+        private static GameObject BuildArcadeLauncherNozzle(Transform parent, Material matChrome, Material matGold, Material matAccent)
+        {
+            var root = new GameObject("NozzleVisual");
+            root.transform.SetParent(parent);
+            root.transform.localPosition = Vector3.zero;
+
+            CreateVisualBox("ShooterCarriage", root.transform, new Vector3(0f, 0.10f, 0.10f), new Vector3(0.54f, 0.22f, 0.36f), matChrome);
+            CreateVisualBox("ShooterAccent", root.transform, new Vector3(0f, 0.12f, -0.06f), new Vector3(0.42f, 0.14f, 0.16f), matAccent);
+            var barrel = CreateVisualCylinder("ShooterBarrel", root.transform, new Vector3(0f, -0.08f, -0.04f), new Vector3(0.24f, 0.18f, 0.24f), matGold);
+            barrel.transform.localRotation = Quaternion.Euler(20f, 0f, 0f);
+            return root;
+        }
+
+        private static ChuckerVisualFeedback BuildArcadeChuckerVisual(GameObject chuckerGo, Material matGold, Material matChuckerLed)
+        {
+            var visualRoot = new GameObject("ChuckerVisualRoot");
+            visualRoot.transform.SetParent(chuckerGo.transform);
+            visualRoot.transform.localPosition = Vector3.zero;
+
+            // Gold base mounts
+            CreateVisualBox("ChuckerMount_L", visualRoot.transform, new Vector3(-0.56f, -0.05f, 0f), new Vector3(0.20f, 0.12f, 0.26f), matGold);
+            CreateVisualBox("ChuckerMount_R", visualRoot.transform, new Vector3(0.56f, -0.05f, 0f), new Vector3(0.20f, 0.12f, 0.26f), matGold);
+
+            // Glowing LED gate frame
+            var pL = CreateVisualBox("ChuckerPillar_L", visualRoot.transform, new Vector3(-0.56f, 0.20f, 0f), new Vector3(0.11f, 0.44f, 0.16f), matChuckerLed);
+            var pR = CreateVisualBox("ChuckerPillar_R", visualRoot.transform, new Vector3(0.56f, 0.20f, 0f), new Vector3(0.11f, 0.44f, 0.16f), matChuckerLed);
+            var top = CreateVisualBox("ChuckerArch_Top", visualRoot.transform, new Vector3(0f, 0.44f, 0f), new Vector3(1.26f, 0.12f, 0.18f), matChuckerLed);
+            CreateVisualBox("ChuckerArch_GoldCrown", visualRoot.transform, new Vector3(0f, 0.52f, 0f), new Vector3(1.32f, 0.05f, 0.20f), matGold);
+
+            var feedback = chuckerGo.AddComponent<ChuckerVisualFeedback>();
+            SetField(feedback, "animatedRoot", visualRoot.transform);
+            SetObjectArrayField(feedback, "emissiveRenderers", new Object[]
+            {
+                pL.GetComponent<MeshRenderer>(),
+                pR.GetComponent<MeshRenderer>(),
+                top.GetComponent<MeshRenderer>()
+            });
+            return feedback;
+        }
+
+        private static GameObject CreateVisualCylinder(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name;
+            go.transform.SetParent(parent);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = scale;
+
+            var col = go.GetComponent<Collider>();
+            if (col != null) Object.DestroyImmediate(col);
+
+            var mr = go.GetComponent<MeshRenderer>();
+            if (mr != null) mr.sharedMaterial = mat;
+
+            return go;
+        }
+
         private static void SetObjectArrayField(Object target, string fieldName, Object[] values)
         {
             var so = new SerializedObject(target);
@@ -472,7 +697,7 @@ namespace HamsterPusher.Editor
 
         private static void EnsureFolders()
         {
-            string[] dirs = { RootPath, ConfigDir, MaterialDir, MeshDir, PrefabDir, SceneDir };
+            string[] dirs = { RootPath, ConfigDir, MaterialDir, TextureDir, MeshDir, PrefabDir, SceneDir };
             foreach (string dir in dirs)
             {
                 if (!Directory.Exists(dir))
@@ -520,7 +745,9 @@ namespace HamsterPusher.Editor
             return mat;
         }
 
-        private static Material CreateOrUpdateUrpMaterial(string path, Color baseColor, float metallic, float smoothness)
+        private static Material CreateOrUpdateUrpMaterial(
+            string path, Color baseColor, float metallic, float smoothness,
+            Texture2D albedoMap = null, Texture2D normalMap = null, Color? emissionColor = null)
         {
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat == null)
@@ -532,6 +759,31 @@ namespace HamsterPusher.Editor
 
             if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", baseColor);
             else mat.color = baseColor;
+
+            if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", albedoMap);
+            if (mat.HasProperty("_BumpMap"))
+            {
+                mat.SetTexture("_BumpMap", normalMap);
+                if (normalMap != null)
+                {
+                    mat.EnableKeyword("_NORMALMAP");
+                    if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", 1.0f);
+                }
+                else
+                {
+                    mat.DisableKeyword("_NORMALMAP");
+                }
+            }
+
+            if (emissionColor.HasValue && mat.HasProperty("_EmissionColor"))
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", emissionColor.Value);
+            }
+            else
+            {
+                mat.DisableKeyword("_EMISSION");
+            }
 
             if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
             if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
@@ -650,7 +902,7 @@ namespace HamsterPusher.Editor
         }
 
         private static CoinEntity CreateCoinPrefab(
-            string path, Mesh mesh, Material mat, PhysicsMaterial physMat,
+            string path, Mesh visualMesh, Mesh colliderMesh, Material mat, PhysicsMaterial physMat,
             int value, bool isHighValue, float scaleMultiplier)
         {
             var temp = new GameObject(Path.GetFileNameWithoutExtension(path));
@@ -658,7 +910,7 @@ namespace HamsterPusher.Editor
             temp.transform.localScale = Vector3.one * scaleMultiplier;
 
             var mf = temp.AddComponent<MeshFilter>();
-            mf.sharedMesh = mesh;
+            mf.sharedMesh = visualMesh;
 
             var mr = temp.AddComponent<MeshRenderer>();
             mr.sharedMaterial = mat;
@@ -666,7 +918,7 @@ namespace HamsterPusher.Editor
             mr.receiveShadows = true;
 
             var mc = temp.AddComponent<MeshCollider>();
-            mc.sharedMesh = mesh;
+            mc.sharedMesh = colliderMesh;
             mc.convex = true;
             mc.sharedMaterial = physMat;
 
@@ -715,6 +967,189 @@ namespace HamsterPusher.Editor
         private static GameObject CreateVisualBox(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = scale;
+
+            var col = go.GetComponent<Collider>();
+            if (col != null) Object.DestroyImmediate(col);
+
+            var mr = go.GetComponent<MeshRenderer>();
+            if (mr != null) mr.sharedMaterial = mat;
+
+            return go;
+        }
+
+        private static void DecoratePusherTier(Transform pusherRoot, Material matGold, Material matChrome, Material matLed)
+        {
+            // Local coordinates are scaled by pusherRoot.localScale (4.3, 0.34, 4.0~5.0)
+            CreateVisualBox("FrontTrim_GoldTop", pusherRoot, new Vector3(0f, 0.42f, -0.503f), new Vector3(1.005f, 0.16f, 0.015f), matGold);
+            CreateVisualBox("FrontLed_Strip", pusherRoot, new Vector3(0f, 0.02f, -0.504f), new Vector3(0.94f, 0.22f, 0.012f), matLed);
+            CreateVisualBox("FrontTrim_ChromeBot", pusherRoot, new Vector3(0f, -0.38f, -0.503f), new Vector3(1.005f, 0.16f, 0.015f), matChrome);
+            CreateVisualBox("SideTrim_L", pusherRoot, new Vector3(-0.495f, 0.46f, 0f), new Vector3(0.015f, 0.12f, 1.0f), matGold);
+            CreateVisualBox("SideTrim_R", pusherRoot, new Vector3(0.495f, 0.46f, 0f), new Vector3(0.015f, 0.12f, 1.0f), matGold);
+        }
+
+        private static void BuildBackboardPegs(Transform parent, Material matBrass, PhysicsMaterial pmStage)
+        {
+            var pegRoot = new GameObject("Backboard_BrassPegs");
+            pegRoot.transform.SetParent(parent);
+
+            // Two staggered rows with generous horizontal spacing (0.95 > coin diameter 0.56) so coins never jam
+            float[] row1X = { -1.45f, -0.48f, 0.48f, 1.45f };
+            float[] row2X = { -0.96f, 0.0f, 0.96f };
+
+            foreach (float x in row1X) CreateBrassPeg(pegRoot.transform, new Vector3(x, 1.85f, 2.48f), matBrass, pmStage);
+            foreach (float x in row2X) CreateBrassPeg(pegRoot.transform, new Vector3(x, 1.32f, 2.48f), matBrass, pmStage);
+        }
+
+        private static void CreateBrassPeg(Transform parent, Vector3 pos, Material matBrass, PhysicsMaterial pmStage)
+        {
+            var peg = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            peg.name = "BrassPeg";
+            peg.transform.SetParent(parent);
+            peg.transform.position = pos;
+            peg.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            peg.transform.localScale = new Vector3(0.11f, 0.14f, 0.11f);
+            peg.layer = LayerStage;
+
+            var mr = peg.GetComponent<MeshRenderer>();
+            if (mr != null) mr.sharedMaterial = matBrass;
+
+            var col = peg.GetComponent<CapsuleCollider>();
+            if (col != null) col.sharedMaterial = pmStage;
+        }
+
+        private static GameObject BuildArcadeLiveStage(
+            Transform parent, Material matStageVelvet, Material matGold, Material matChrome, Material matLedWarm, PhysicsMaterial pmStage)
+        {
+            var stageRoot = new GameObject("HamsterLiveStage_Arcade");
+            stageRoot.transform.SetParent(parent);
+
+            // Velvet stage platform + gold trim skirt
+            var deck = CreateBox("StagePlatform_Main", stageRoot.transform,
+                new Vector3(0f, 2.68f, 3.35f), new Vector3(4.0f, 0.28f, 1.65f),
+                matStageVelvet, pmStage, LayerStage);
+            CreateVisualBox("StageTrim_FrontGold", stageRoot.transform, new Vector3(0f, 2.68f, 2.51f), new Vector3(4.12f, 0.30f, 0.08f), matGold);
+            CreateVisualBox("StageTrim_TopLip", stageRoot.transform, new Vector3(0f, 2.83f, 2.53f), new Vector3(4.16f, 0.06f, 0.14f), matChrome);
+
+            // Left & right stage columns
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float x = side * 1.98f;
+                CreateVisualCylinder($"StageColumn_{(side < 0 ? "L" : "R")}", stageRoot.transform,
+                    new Vector3(x, 3.85f, 2.75f), new Vector3(0.24f, 1.05f, 0.24f), matGold);
+                CreateVisualBox($"StageColumnCap_{(side < 0 ? "L" : "R")}", stageRoot.transform,
+                    new Vector3(x, 4.92f, 2.75f), new Vector3(0.36f, 0.14f, 0.36f), matChrome);
+            }
+
+            // Overhead semicircular marquee arch + 11 glowing LED marquee bulbs
+            int archSegments = 10;
+            float archRadiusX = 2.02f;
+            float archRadiusY = 0.85f;
+            Vector3 archCenter = new Vector3(0f, 4.88f, 2.75f);
+
+            for (int i = 0; i <= archSegments; i++)
+            {
+                float t = i / (float)archSegments;
+                float angle = Mathf.Lerp(Mathf.PI, 0f, t);
+                Vector3 pos = archCenter + new Vector3(Mathf.Cos(angle) * archRadiusX, Mathf.Sin(angle) * archRadiusY, 0f);
+
+                // Arch frame block
+                var seg = CreateVisualBox($"StageArchSeg_{i}", stageRoot.transform, pos, new Vector3(0.46f, 0.18f, 0.24f), matGold);
+                float tangentDeg = (t - 0.5f) * -72f;
+                seg.transform.localRotation = Quaternion.Euler(0f, 0f, tangentDeg);
+
+                // Glowing LED marquee bulb on front face of arch
+                CreateVisualSphere($"StageMarqueeLed_{i}", stageRoot.transform, pos + new Vector3(0f, 0f, -0.14f), Vector3.one * 0.14f, matLedWarm);
+            }
+
+            return deck;
+        }
+
+        private static void BuildArcadeSideWall(
+            Transform parent, bool isLeft, Material matWall, Material matGold, Material matLedWarm, PhysicsMaterial pmStage)
+        {
+            float sign = isLeft ? -1f : 1f;
+            string tag = isLeft ? "Left" : "Right";
+
+            // Main collision wall
+            CreateBox($"SideWall_{tag}_Rear", parent,
+                new Vector3(sign * 2.35f, 1.25f, 0.70f), new Vector3(0.30f, 2.70f, 4.20f),
+                matWall, pmStage, LayerStage);
+
+            // Stepped top gold trim & glowing inner arcade strip
+            CreateVisualBox($"SideWall_{tag}_TopGold", parent,
+                new Vector3(sign * 2.35f, 2.63f, 0.70f), new Vector3(0.36f, 0.10f, 4.30f), matGold);
+            CreateVisualBox($"SideWall_{tag}_FrontPillarGold", parent,
+                new Vector3(sign * 2.35f, 1.25f, -1.42f), new Vector3(0.34f, 2.75f, 0.12f), matGold);
+            CreateVisualBox($"SideWall_{tag}_InnerNeon", parent,
+                new Vector3(sign * 2.18f, 1.55f, 0.65f), new Vector3(0.05f, 0.08f, 3.85f), matLedWarm);
+        }
+
+        private static void BuildSideEdgePins(Transform parent, Material matBrass, PhysicsMaterial pmStage)
+        {
+            float[] pinZs = { -1.55f, -1.95f, -2.35f };
+            for (int side = -1; side <= 1; side += 2)
+            {
+                foreach (float z in pinZs)
+                {
+                    var pin = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    pin.name = side < 0 ? "EdgePin_L" : "EdgePin_R";
+                    pin.transform.SetParent(parent);
+                    pin.transform.position = new Vector3(side * 2.24f, 0.20f, z);
+                    pin.transform.localScale = new Vector3(0.09f, 0.20f, 0.09f);
+                    pin.layer = LayerStage;
+                    pin.GetComponent<MeshRenderer>().sharedMaterial = matBrass;
+                    pin.GetComponent<CapsuleCollider>().sharedMaterial = pmStage;
+                }
+            }
+        }
+
+        private static GameObject BuildArcadeLauncherNozzle(Transform parent, Material matChrome, Material matGold, Material matAccent)
+        {
+            var root = new GameObject("NozzleVisual");
+            root.transform.SetParent(parent);
+            root.transform.localPosition = Vector3.zero;
+
+            CreateVisualBox("ShooterCarriage", root.transform, new Vector3(0f, 0.10f, 0.10f), new Vector3(0.54f, 0.22f, 0.36f), matChrome);
+            CreateVisualBox("ShooterAccent", root.transform, new Vector3(0f, 0.12f, -0.06f), new Vector3(0.42f, 0.14f, 0.16f), matAccent);
+            var barrel = CreateVisualCylinder("ShooterBarrel", root.transform, new Vector3(0f, -0.08f, -0.04f), new Vector3(0.24f, 0.18f, 0.24f), matGold);
+            barrel.transform.localRotation = Quaternion.Euler(20f, 0f, 0f);
+            return root;
+        }
+
+        private static ChuckerVisualFeedback BuildArcadeChuckerVisual(GameObject chuckerGo, Material matGold, Material matChuckerLed)
+        {
+            var visualRoot = new GameObject("ChuckerVisualRoot");
+            visualRoot.transform.SetParent(chuckerGo.transform);
+            visualRoot.transform.localPosition = Vector3.zero;
+
+            // Gold base mounts
+            CreateVisualBox("ChuckerMount_L", visualRoot.transform, new Vector3(-0.56f, -0.05f, 0f), new Vector3(0.20f, 0.12f, 0.26f), matGold);
+            CreateVisualBox("ChuckerMount_R", visualRoot.transform, new Vector3(0.56f, -0.05f, 0f), new Vector3(0.20f, 0.12f, 0.26f), matGold);
+
+            // Glowing LED gate frame
+            var pL = CreateVisualBox("ChuckerPillar_L", visualRoot.transform, new Vector3(-0.56f, 0.20f, 0f), new Vector3(0.11f, 0.44f, 0.16f), matChuckerLed);
+            var pR = CreateVisualBox("ChuckerPillar_R", visualRoot.transform, new Vector3(0.56f, 0.20f, 0f), new Vector3(0.11f, 0.44f, 0.16f), matChuckerLed);
+            var top = CreateVisualBox("ChuckerArch_Top", visualRoot.transform, new Vector3(0f, 0.44f, 0f), new Vector3(1.26f, 0.12f, 0.18f), matChuckerLed);
+            CreateVisualBox("ChuckerArch_GoldCrown", visualRoot.transform, new Vector3(0f, 0.52f, 0f), new Vector3(1.32f, 0.05f, 0.20f), matGold);
+
+            var feedback = chuckerGo.AddComponent<ChuckerVisualFeedback>();
+            SetField(feedback, "animatedRoot", visualRoot.transform);
+            SetObjectArrayField(feedback, "emissiveRenderers", new Object[]
+            {
+                pL.GetComponent<MeshRenderer>(),
+                pR.GetComponent<MeshRenderer>(),
+                top.GetComponent<MeshRenderer>()
+            });
+            return feedback;
+        }
+
+        private static GameObject CreateVisualCylinder(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             go.name = name;
             go.transform.SetParent(parent);
             go.transform.localPosition = localPos;

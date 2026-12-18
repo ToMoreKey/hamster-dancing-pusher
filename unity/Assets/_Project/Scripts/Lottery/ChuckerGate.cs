@@ -13,6 +13,7 @@ namespace HamsterPusher.Lottery
         [SerializeField] private GameSessionState sessionState;
         [SerializeField] private DanceLotteryConfig lotteryConfig;
         [SerializeField] private ProceduralAudioManager audioManager;
+        [SerializeField] private ChuckerVisualFeedback visualFeedback;
 
         private void OnTriggerEnter(Collider other)
         {
@@ -38,6 +39,7 @@ namespace HamsterPusher.Lottery
 
             sessionState.TryEnqueueLotteryTicket(ticket, countAsChuckerHit: true);
             audioManager?.PlayChuckerHit();
+            visualFeedback?.TriggerHitFlash();
         }
     }
 }
