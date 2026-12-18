@@ -11,7 +11,7 @@ namespace HamsterPusher.Mechanics
         [SerializeField] private Transform chuteOrigin;
 
         [Header("Payout Range")]
-        [SerializeField] private float chuteWidth = 3.2f;
+        [SerializeField] private float chuteWidth = 2.4f;
 
         private int _pendingNormalCoins;
         private int _pendingHighValueCoins;

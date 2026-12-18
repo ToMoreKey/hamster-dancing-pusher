@@ -109,7 +109,7 @@ namespace HamsterPusher.UI
                 GUILayout.Label($"CHUCKER HITS: {sessionState.TotalChuckerHits}", _labelStyle);
                 GUILayout.Space(8);
 
-                if (GUILayout.Button("Consume 1 Stock (+20 Payout)", _buttonStyle, GUILayout.Height(36)))
+                if (GUILayout.Button("Consume 1 Stock (+20)", _buttonStyle, GUILayout.Height(36)))
                 {
                     if (sessionState.TryConsumeLotteryStock() && payoutShooter != null)
                     {

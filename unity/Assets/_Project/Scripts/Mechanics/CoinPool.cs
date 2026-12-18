@@ -14,10 +14,12 @@ namespace HamsterPusher.Mechanics
 
         [Header("Initial Field Seed (M1 Prototype)")]
         [SerializeField] private bool seedOnStart = true;
-        [SerializeField] private int initialUpperCoins = 45;
+        [SerializeField] private int initialUpperCoins = 30;
+        [SerializeField] private int initialMiddleCoins = 55;
         [SerializeField] private int initialLowerCoins = 75;
-        [SerializeField] private Bounds upperSeedBounds = new Bounds(new Vector3(0f, 1.35f, 1.6f), new Vector3(5.2f, 0.35f, 2.2f));
-        [SerializeField] private Bounds lowerSeedBounds = new Bounds(new Vector3(0f, 0.45f, -1.6f), new Vector3(5.6f, 0.35f, 2.6f));
+        [SerializeField] private Bounds upperSeedBounds = new Bounds(new Vector3(0f, 0.85f, 2.15f), new Vector3(3.6f, 0.22f, 0.6f));
+        [SerializeField] private Bounds middleSeedBounds = new Bounds(new Vector3(0f, 0.50f, 0.45f), new Vector3(3.6f, 0.22f, 1.3f));
+        [SerializeField] private Bounds lowerSeedBounds = new Bounds(new Vector3(0f, 0.18f, -1.75f), new Vector3(3.8f, 0.22f, 1.1f));
 
         private readonly Queue<CoinEntity> _normalPool = new Queue<CoinEntity>(384);
         private readonly Queue<CoinEntity> _highValuePool = new Queue<CoinEntity>(64);
@@ -71,6 +73,7 @@ namespace HamsterPusher.Mechanics
             if (seedOnStart)
             {
                 SeedFieldCoins(upperSeedBounds, initialUpperCoins);
+                SeedFieldCoins(middleSeedBounds, initialMiddleCoins);
                 SeedFieldCoins(lowerSeedBounds, initialLowerCoins);
             }
         }

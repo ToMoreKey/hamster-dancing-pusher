@@ -17,8 +17,8 @@ namespace HamsterPusher.Mechanics
         [SerializeField] private Camera mainCamera;
 
         [Header("Nozzle Movement")]
-        [SerializeField] private float minX = -2.4f;
-        [SerializeField] private float maxX = 2.4f;
+        [SerializeField] private float minX = -1.7f;
+        [SerializeField] private float maxX = 1.7f;
         [SerializeField] private float autoSwingSpeed = 1.6f;
         [SerializeField] private bool enableAutoSwingWhenIdle = true;
 

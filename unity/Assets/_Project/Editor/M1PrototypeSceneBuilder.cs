@@ -41,16 +41,26 @@ namespace HamsterPusher.Editor
             // 2. URP Materials (GPU Instancing enabled)
             var matCoinNormal = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_CoinNormal.mat", new Color(0.95f, 0.78f, 0.22f), 0.75f, 0.65f);
             var matCoinHigh = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_CoinHighValue.mat", new Color(0.90f, 0.22f, 0.30f), 0.80f, 0.70f);
-            var matPusher = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Pusher.mat", new Color(0.24f, 0.48f, 0.78f), 0.2f, 0.45f);
+            var matPusherUpper = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_PusherUpper.mat", new Color(0.28f, 0.62f, 0.92f), 0.2f, 0.45f);
+            var matPusherLower = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_PusherLower.mat", new Color(0.20f, 0.36f, 0.72f), 0.2f, 0.45f);
             var matStage = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Stage.mat", new Color(0.18f, 0.22f, 0.28f), 0.1f, 0.35f);
             var matWall = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Wall.mat", new Color(0.32f, 0.36f, 0.44f), 0.15f, 0.3f);
             var matChucker = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Chucker.mat", new Color(0.15f, 0.90f, 0.85f), 0.1f, 0.6f);
             var matHamsterStage = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterStage.mat", new Color(0.92f, 0.62f, 0.25f), 0.1f, 0.35f);
             var matNozzle = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Nozzle.mat", new Color(0.95f, 0.35f, 0.20f), 0.2f, 0.5f);
 
-            // 3. Config ScriptableObjects
+            // 3. Config ScriptableObjects (sync slim 2-tier moving pusher defaults)
             var pusherConfig = LoadOrCreateAsset<PusherConfig>(ConfigDir + "/PusherConfig.asset");
+            pusherConfig.upperStrokeLength = 1.0f;
+            pusherConfig.upperCycleDuration = 2.6f;
+            pusherConfig.enableLowerPusherMotion = true;
+            pusherConfig.lowerStrokeLength = 1.1f;
+            pusherConfig.lowerPhaseOffset = 0.5f;
+            EditorUtility.SetDirty(pusherConfig);
+
             var coinConfig = LoadOrCreateAsset<CoinPhysicsConfig>(ConfigDir + "/CoinPhysicsConfig.asset");
+            coinConfig.launchVelocity = new Vector3(0f, -2.0f, -0.25f);
+            EditorUtility.SetDirty(coinConfig);
 
             // 4. Procedural 16-segment Coin Mesh & Prefabs
             var coinMesh = CreateOrUpdateCoinMesh(MeshDir + "/CoinMesh_16Seg.asset", radius: 0.28f, height: 0.085f, segments: 16);
@@ -73,8 +83,8 @@ namespace HamsterPusher.Editor
             cam.nearClipPlane = 0.2f;
             cam.farClipPlane = 100f;
             camGo.AddComponent<AudioListener>();
-            camGo.transform.position = new Vector3(0f, 6.8f, -8.4f);
-            camGo.transform.rotation = Quaternion.Euler(36f, 0f, 0f);
+            camGo.transform.position = new Vector3(0f, 5.4f, -6.9f);
+            camGo.transform.rotation = Quaternion.Euler(35f, 0f, 0f);
 
             // Lighting
             var lightGo = new GameObject("Directional Light");
@@ -98,87 +108,99 @@ namespace HamsterPusher.Editor
             var machineRoot = new GameObject("PusherMachine_2Tier");
             var pusherController = machineRoot.AddComponent<TwoTierPusherController>();
 
-            // Lower Table (Static Base Table with front drop edge at z = -3.3)
-            var lowerTable = CreateBox("LowerTable_Base", machineRoot.transform,
-                new Vector3(0f, -0.25f, -0.6f), new Vector3(6.6f, 0.5f, 5.4f),
-                matStage, pmStage, LayerStage, addKinematicRb: true);
+            // Base Static Table (Front drop edge at z = -2.5, top at y = 0.0)
+            CreateBox("LowerTable_Base", machineRoot.transform,
+                new Vector3(0f, -0.25f, 0.05f), new Vector3(4.6f, 0.5f, 5.1f),
+                matStage, pmStage, LayerStage);
 
-            // Upper Pusher Table (Moves along -Z to push coins onto lower table)
+            // 2nd Tier Moving Pusher (Slim: height 0.34, y = 0.0..0.34, front moves z = -0.3 -> -1.4)
+            var lowerPusher = CreateBox("LowerPusher_Moving", machineRoot.transform,
+                new Vector3(0f, 0.17f, 2.20f), new Vector3(4.3f, 0.34f, 5.0f),
+                matPusherLower, pmPusher, LayerPusher, addKinematicRb: true);
+
+            // 1st Tier Moving Pusher (Slim: height 0.34, y = 0.34..0.68, front moves z = +1.8 -> +0.8)
             var upperPusher = CreateBox("UpperPusher_Moving", machineRoot.transform,
-                new Vector3(0f, 0.50f, 2.2f), new Vector3(6.2f, 1.0f, 3.8f),
-                matPusher, pmPusher, LayerPusher, addKinematicRb: true);
+                new Vector3(0f, 0.51f, 3.80f), new Vector3(4.3f, 0.34f, 4.0f),
+                matPusherUpper, pmPusher, LayerPusher, addKinematicRb: true);
 
-            // Backboard & Rear Hamster Dance Stage Placeholder
+            // Backboard (Front face at z = +2.6, bottom at y = 0.69 right above 1st tier pusher)
             CreateBox("Backboard", machineRoot.transform,
-                new Vector3(0f, 2.6f, 4.15f), new Vector3(6.8f, 4.2f, 0.3f),
+                new Vector3(0f, 1.84f, 2.75f), new Vector3(4.8f, 2.30f, 0.3f),
                 matWall, pmStage, LayerStage);
 
             var hamsterStage = CreateBox("HamsterDanceStage_Placeholder", machineRoot.transform,
-                new Vector3(0f, 2.6f, 5.1f), new Vector3(4.8f, 0.4f, 1.8f),
+                new Vector3(0f, 3.15f, 3.35f), new Vector3(3.8f, 0.35f, 1.6f),
                 matHamsterStage, pmStage, LayerStage);
 
-            // Side Walls (leave front side-out gaps near z = -3.3..-1.9)
+            // Side Walls (leave front side-out gaps near z = -2.5..-1.4)
             CreateBox("SideWall_Left_Rear", machineRoot.transform,
-                new Vector3(-3.35f, 1.5f, 1.3f), new Vector3(0.3f, 3.2f, 5.8f),
+                new Vector3(-2.35f, 1.40f, 0.70f), new Vector3(0.3f, 3.0f, 4.2f),
                 matWall, pmStage, LayerStage);
             CreateBox("SideWall_Right_Rear", machineRoot.transform,
-                new Vector3(3.35f, 1.5f, 1.3f), new Vector3(0.3f, 3.2f, 5.8f),
+                new Vector3(2.35f, 1.40f, 0.70f), new Vector3(0.3f, 3.0f, 4.2f),
                 matWall, pmStage, LayerStage);
 
-            // Front Side-Out Deflectors (low rails so some coins fall off sides)
+            // Front Side-Out Deflectors (low rails near front corners)
             CreateBox("SideRail_Left_Front", machineRoot.transform,
-                new Vector3(-3.35f, 0.08f, -2.45f), new Vector3(0.25f, 0.16f, 1.7f),
+                new Vector3(-2.35f, 0.08f, -1.95f), new Vector3(0.25f, 0.16f, 1.1f),
                 matWall, pmStage, LayerStage);
             CreateBox("SideRail_Right_Front", machineRoot.transform,
-                new Vector3(3.35f, 0.08f, -2.45f), new Vector3(0.25f, 0.16f, 1.7f),
+                new Vector3(2.35f, 0.08f, -1.95f), new Vector3(0.25f, 0.16f, 1.1f),
                 matWall, pmStage, LayerStage);
 
-            // Chucker Gate (Center of lower table near front edge)
+            // Chucker Gate (Center of base table near front edge)
             var chuckerGo = new GameObject("ChuckerGate_Center");
             chuckerGo.transform.SetParent(machineRoot.transform);
-            chuckerGo.transform.position = new Vector3(0f, 0.20f, -2.65f);
+            chuckerGo.transform.position = new Vector3(0f, 0.20f, -2.05f);
             chuckerGo.layer = LayerTrigger;
             var chuckerBox = chuckerGo.AddComponent<BoxCollider>();
             chuckerBox.isTrigger = true;
-            chuckerBox.size = new Vector3(1.1f, 0.45f, 0.35f);
+            chuckerBox.size = new Vector3(1.0f, 0.45f, 0.35f);
             var chuckerGate = chuckerGo.AddComponent<ChuckerGate>();
 
             // Chucker visual pillars (non-colliding visual markers)
-            CreateVisualBox("ChuckerPillar_L", chuckerGo.transform, new Vector3(-0.62f, 0.18f, 0f), new Vector3(0.12f, 0.48f, 0.18f), matChucker);
-            CreateVisualBox("ChuckerPillar_R", chuckerGo.transform, new Vector3(0.62f, 0.18f, 0f), new Vector3(0.12f, 0.48f, 0.18f), matChucker);
-            CreateVisualBox("ChuckerArch_Top", chuckerGo.transform, new Vector3(0f, 0.44f, 0f), new Vector3(1.36f, 0.10f, 0.18f), matChucker);
+            CreateVisualBox("ChuckerPillar_L", chuckerGo.transform, new Vector3(-0.56f, 0.18f, 0f), new Vector3(0.12f, 0.48f, 0.18f), matChucker);
+            CreateVisualBox("ChuckerPillar_R", chuckerGo.transform, new Vector3(0.56f, 0.18f, 0f), new Vector3(0.12f, 0.48f, 0.18f), matChucker);
+            CreateVisualBox("ChuckerArch_Top", chuckerGo.transform, new Vector3(0f, 0.44f, 0f), new Vector3(1.24f, 0.10f, 0.18f), matChucker);
 
             // Coin Collector Zones
             var winZone = CreateTriggerZone("Collector_PlayerWin", machineRoot.transform,
-                new Vector3(0f, -1.4f, -4.3f), new Vector3(7.4f, 0.8f, 2.2f),
+                new Vector3(0f, -1.4f, -3.5f), new Vector3(5.6f, 0.8f, 2.2f),
                 CoinCollectorZone.CollectorZoneType.PlayerWin, coinPool, sessionState);
 
             CreateTriggerZone("Collector_SideOut_Left", machineRoot.transform,
-                new Vector3(-4.6f, -1.4f, -1.6f), new Vector3(2.2f, 1.2f, 6.2f),
+                new Vector3(-3.6f, -1.4f, -0.9f), new Vector3(2.2f, 1.2f, 5.4f),
                 CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState);
 
             CreateTriggerZone("Collector_SideOut_Right", machineRoot.transform,
-                new Vector3(4.6f, -1.4f, -1.6f), new Vector3(2.2f, 1.2f, 6.2f),
+                new Vector3(3.6f, -1.4f, -0.9f), new Vector3(2.2f, 1.2f, 5.4f),
                 CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState);
 
             CreateTriggerZone("Collector_SafetyFloor", machineRoot.transform,
                 new Vector3(0f, -4.0f, 0f), new Vector3(20f, 0.8f, 20f),
                 CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState);
 
-            // Coin Launcher (Top swinging nozzle)
+            // Coin Launcher (Top swinging nozzle positioned right in front of backboard above 1st tier)
             var launcherGo = new GameObject("CoinLauncher");
             launcherGo.transform.SetParent(machineRoot.transform);
-            launcherGo.transform.position = new Vector3(0f, 3.6f, 3.35f);
-            var nozzleVisual = CreateVisualBox("NozzleVisual", launcherGo.transform, Vector3.zero, new Vector3(0.55f, 0.35f, 0.55f), matNozzle);
+            launcherGo.transform.position = new Vector3(0f, 2.95f, 2.25f);
+            var nozzleVisual = CreateVisualBox("NozzleVisual", launcherGo.transform, Vector3.zero, new Vector3(0.50f, 0.32f, 0.50f), matNozzle);
             var coinLauncher = launcherGo.AddComponent<CoinLauncher>();
 
             // Coin Payout Shooter (Top chute for win payouts)
             var payoutGo = new GameObject("CoinPayoutShooter");
             payoutGo.transform.SetParent(machineRoot.transform);
-            payoutGo.transform.position = new Vector3(0f, 3.9f, 3.45f);
+            payoutGo.transform.position = new Vector3(0f, 3.25f, 2.30f);
             var payoutShooter = payoutGo.AddComponent<CoinPayoutShooter>();
 
-            // 6. Wire Serialized References via SerializedObject
+            // 6. Load saved assets AFTER NewScene (NewScene unloads unreferenced assets in Unity 6) and wire references
+            pusherConfig = AssetDatabase.LoadAssetAtPath<PusherConfig>(ConfigDir + "/PusherConfig.asset");
+            coinConfig = AssetDatabase.LoadAssetAtPath<CoinPhysicsConfig>(ConfigDir + "/CoinPhysicsConfig.asset");
+            var normalCoinGo = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/Coin_Normal.prefab");
+            var highCoinGo = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/Coin_HighValue.prefab");
+            normalCoinPrefab = normalCoinGo != null ? normalCoinGo.GetComponent<CoinEntity>() : null;
+            highCoinPrefab = highCoinGo != null ? highCoinGo.GetComponent<CoinEntity>() : null;
+
             SetField(coinPool, "config", coinConfig);
             SetField(coinPool, "normalCoinPrefab", normalCoinPrefab);
             SetField(coinPool, "highValueCoinPrefab", highCoinPrefab);
@@ -186,7 +208,7 @@ namespace HamsterPusher.Editor
 
             SetField(pusherController, "config", pusherConfig);
             SetField(pusherController, "upperPusherBody", upperPusher.GetComponent<Rigidbody>());
-            SetField(pusherController, "lowerPusherBody", lowerTable.GetComponent<Rigidbody>());
+            SetField(pusherController, "lowerPusherBody", lowerPusher.GetComponent<Rigidbody>());
 
             SetField(coinLauncher, "config", coinConfig);
             SetField(coinLauncher, "coinPool", coinPool);
@@ -214,6 +236,7 @@ namespace HamsterPusher.Editor
             _ = winZone;
 
             // Save Scene & Register in Build Settings
+            EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             RegisterSceneInBuildSettings(ScenePath);
             AssetDatabase.SaveAssets();
@@ -507,12 +530,22 @@ namespace HamsterPusher.Editor
 
         private static void SetField(Object target, string fieldName, Object value)
         {
+            if (value == null)
+            {
+                Debug.LogError($"[HamsterPusher] Value is null when setting '{fieldName}' on {target.GetType().Name}");
+            }
+
             var so = new SerializedObject(target);
             var prop = so.FindProperty(fieldName);
             if (prop != null)
             {
                 prop.objectReferenceValue = value;
                 so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(target);
+            }
+            else
+            {
+                Debug.LogWarning($"[HamsterPusher] Property '{fieldName}' not found on {target.GetType().Name}");
             }
         }
 

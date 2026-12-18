@@ -24,7 +24,7 @@ namespace HamsterPusher.Config
         public float launchInterval = 0.14f;
 
         [Tooltip("投入時の初速")]
-        public Vector3 launchVelocity = new Vector3(0f, -1.8f, -1.2f);
+        public Vector3 launchVelocity = new Vector3(0f, -2.0f, -0.35f);
 
         [Tooltip("投入時のランダムな横ブレ・速度ゆらぎ")]
         public float launchVelocityJitter = 0.25f;
