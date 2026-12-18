@@ -1,3 +1,4 @@
+using HamsterPusher.Config;
 using HamsterPusher.Core;
 using HamsterPusher.Mechanics;
 using UnityEngine;
@@ -9,12 +10,7 @@ namespace HamsterPusher.Lottery
         [SerializeField] private int gateId = 1;
         [SerializeField] private float retriggerCooldown = 1.5f;
         [SerializeField] private GameSessionState sessionState;
-        [SerializeField] private CoinPayoutShooter payoutShooter;
-
-        [Header("M1 Prototype Test Option")]
-        [Tooltip("チャッカー通過時に自動でテスト払い出しを行うか")]
-        [SerializeField] private bool autoTestPayoutOnHit = false;
-        [SerializeField] private int autoTestPayoutAmount = 10;
+        [SerializeField] private DanceLotteryConfig lotteryConfig;
 
         private void OnTriggerEnter(Collider other)
         {
@@ -25,16 +21,20 @@ namespace HamsterPusher.Lottery
 
             if (coin == null || !coin.IsActiveInField) return;
             if (!coin.TryMarkChuckerPassed(gateId, retriggerCooldown)) return;
+            if (sessionState == null) return;
 
-            if (sessionState != null)
-            {
-                sessionState.AddLotteryStock(1);
-            }
+            LotteryTicket ticket = lotteryConfig != null
+                ? lotteryConfig.RollTicket()
+                : new LotteryTicket
+                {
+                    Outcome = DanceOutcomeType.SmallWin,
+                    SeedColor = ReserveSeedColor.Normal,
+                    PayoutCoins = 15,
+                    CostumeLevel = 0,
+                    PoseLabel = "立ち上がり (+15枚)"
+                };
 
-            if (autoTestPayoutOnHit && payoutShooter != null && autoTestPayoutAmount > 0)
-            {
-                payoutShooter.EnqueuePayout(autoTestPayoutAmount);
-            }
+            sessionState.TryEnqueueLotteryTicket(ticket, countAsChuckerHit: true);
         }
     }
 }

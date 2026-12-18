@@ -1,4 +1,5 @@
 using HamsterPusher.Core;
+using HamsterPusher.Lottery;
 using HamsterPusher.Mechanics;
 using UnityEngine;
 
@@ -10,6 +11,7 @@ namespace HamsterPusher.UI
         [SerializeField] private CoinPool coinPool;
         [SerializeField] private CoinPayoutShooter payoutShooter;
         [SerializeField] private CoinDensityOptimizer densityOptimizer;
+        [SerializeField] private DanceLotteryController lotteryController;
 
         private static Rect _leftPanelRect;
         private static Rect _rightPanelRect;
@@ -21,11 +23,12 @@ namespace HamsterPusher.UI
         private GUIStyle _boxStyle;
         private GUIStyle _headerStyle;
         private GUIStyle _labelStyle;
+        private GUIStyle _bannerStyle;
         private GUIStyle _buttonStyle;
+        private GUIStyle _seedBadgeStyle;
 
         public static bool IsScreenPointOverHud(Vector2 screenPoint)
         {
-            // Screen座標 (左下原点) → OnGUI座標 (左上原点) へ変換
             Vector2 guiPos = new Vector2(screenPoint.x, Screen.height - screenPoint.y);
             return _leftPanelRect.Contains(guiPos) || _rightPanelRect.Contains(guiPos);
         }
@@ -47,7 +50,7 @@ namespace HamsterPusher.UI
             if (_boxStyle != null) return;
 
             float scale = Mathf.Clamp(Screen.height / 720f, 0.85f, 2.0f);
-            int fontSize = Mathf.RoundToInt(18f * scale);
+            int fontSize = Mathf.RoundToInt(17f * scale);
 
             _boxStyle = new GUIStyle(GUI.skin.box)
             {
@@ -56,7 +59,7 @@ namespace HamsterPusher.UI
 
             _headerStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = Mathf.RoundToInt(20f * scale),
+                fontSize = Mathf.RoundToInt(19f * scale),
                 fontStyle = FontStyle.Bold,
                 normal = { textColor = new Color(1f, 0.9f, 0.35f) }
             };
@@ -67,10 +70,26 @@ namespace HamsterPusher.UI
                 normal = { textColor = Color.white }
             };
 
-            _buttonStyle = new GUIStyle(GUI.skin.button)
+            _bannerStyle = new GUIStyle(GUI.skin.box)
             {
                 fontSize = Mathf.RoundToInt(16f * scale),
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true,
+                normal = { textColor = new Color(1f, 0.95f, 0.55f) }
+            };
+
+            _buttonStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = Mathf.RoundToInt(15f * scale),
                 fontStyle = FontStyle.Bold
+            };
+
+            _seedBadgeStyle = new GUIStyle(GUI.skin.box)
+            {
+                fontSize = Mathf.RoundToInt(14f * scale),
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter
             };
         }
 
@@ -79,8 +98,8 @@ namespace HamsterPusher.UI
             EnsureStyles();
 
             float margin = 16f;
-            float panelW = Mathf.Clamp(Screen.width * 0.22f, 240f, 360f);
-            float leftH = Mathf.Clamp(Screen.height * 0.36f, 210f, 300f);
+            float panelW = Mathf.Clamp(Screen.width * 0.24f, 260f, 380f);
+            float leftH = Mathf.Clamp(Screen.height * 0.58f, 340f, 480f);
             float rightH = Mathf.Clamp(Screen.height * 0.62f, 360f, 520f);
 
             _leftPanelRect = new Rect(margin, margin, panelW, leftH);
@@ -89,7 +108,6 @@ namespace HamsterPusher.UI
             DrawLeftPanel(_leftPanelRect);
             DrawRightPanel(_rightPanelRect);
 
-            // 画面下部の操作ガイド
             float guideW = Mathf.Min(Screen.width * 0.52f, 640f);
             float guideH = 38f;
             Rect guideRect = new Rect((Screen.width - guideW) * 0.5f, Screen.height - guideH - 12f, guideW, guideH);
@@ -99,26 +117,84 @@ namespace HamsterPusher.UI
         private void DrawLeftPanel(Rect rect)
         {
             GUILayout.BeginArea(rect, _boxStyle);
-            GUILayout.Label("HAMSTER DANCING PUSHER (M1)", _headerStyle);
-            GUILayout.Space(6);
+            GUILayout.Label("HAMSTER DANCING (M2)", _headerStyle);
+            GUILayout.Space(4);
 
             if (sessionState != null)
             {
                 GUILayout.Label($"PROGRESSIVE JP: {Mathf.FloorToInt(sessionState.ProgressiveJp):N0}", _labelStyle);
-                GUILayout.Label($"STOCK: {sessionState.LotteryStock} / {sessionState.MaxLotteryStock}", _labelStyle);
-                GUILayout.Label($"CHUCKER HITS: {sessionState.TotalChuckerHits}", _labelStyle);
+                GUILayout.Label($"STOCK: {sessionState.LotteryStock} / {sessionState.MaxLotteryStock}  (HITS: {sessionState.TotalChuckerHits})", _labelStyle);
+
+                // ひまわりの種・保留アイコン列（最大10）
+                GUILayout.Space(4);
+                DrawReserveSeedRow();
+            }
+
+            GUILayout.Space(8);
+            if (lotteryController != null)
+            {
+                GUILayout.Box(lotteryController.LastResultBanner, _bannerStyle, GUILayout.Height(48));
                 GUILayout.Space(8);
 
-                if (GUILayout.Button("Consume 1 Stock (+20)", _buttonStyle, GUILayout.Height(36)))
+                GUILayout.Label("TEST DANCE LOTTERY", _headerStyle);
+                if (GUILayout.Button("+1 Random Dance Stock", _buttonStyle, GUILayout.Height(32)))
                 {
-                    if (sessionState.TryConsumeLotteryStock() && payoutShooter != null)
-                    {
-                        payoutShooter.EnqueuePayout(20);
-                    }
+                    lotteryController.EnqueueRandomDebugTicket();
+                }
+
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Medium (+40)", _buttonStyle, GUILayout.Height(32)))
+                {
+                    lotteryController.EnqueueDebugTicket(DanceOutcomeType.MediumWin);
+                }
+                if (GUILayout.Button("Big (+100)", _buttonStyle, GUILayout.Height(32)))
+                {
+                    lotteryController.EnqueueDebugTicket(DanceOutcomeType.BigWin);
+                }
+                GUILayout.EndHorizontal();
+
+                if (GUILayout.Button("Force JPC (黄金ポーズ)", _buttonStyle, GUILayout.Height(32)))
+                {
+                    lotteryController.EnqueueDebugTicket(DanceOutcomeType.JpcTrigger);
                 }
             }
 
             GUILayout.EndArea();
+        }
+
+        private void DrawReserveSeedRow()
+        {
+            var queue = sessionState.ReserveQueue;
+            int max = sessionState.MaxLotteryStock;
+
+            GUILayout.BeginHorizontal();
+            Color prevBg = GUI.backgroundColor;
+            for (int i = 0; i < max; i++)
+            {
+                if (i < queue.Count)
+                {
+                    GUI.backgroundColor = GetSeedGuiColor(queue[i].SeedColor);
+                    GUILayout.Box("●", _seedBadgeStyle, GUILayout.Width(22), GUILayout.Height(24));
+                }
+                else
+                {
+                    GUI.backgroundColor = new Color(0.25f, 0.25f, 0.25f, 0.7f);
+                    GUILayout.Box("·", _seedBadgeStyle, GUILayout.Width(22), GUILayout.Height(24));
+                }
+            }
+            GUI.backgroundColor = prevBg;
+            GUILayout.EndHorizontal();
+        }
+
+        private static Color GetSeedGuiColor(ReserveSeedColor seedColor)
+        {
+            return seedColor switch
+            {
+                ReserveSeedColor.Blue => new Color(0.25f, 0.75f, 1f),
+                ReserveSeedColor.Red => new Color(1f, 0.28f, 0.28f),
+                ReserveSeedColor.Rainbow => Color.HSVToRGB((Time.time * 0.8f) % 1f, 0.85f, 1f),
+                _ => new Color(0.95f, 0.92f, 0.80f)
+            };
         }
 
         private void DrawRightPanel(Rect rect)
@@ -131,6 +207,7 @@ namespace HamsterPusher.UI
             {
                 GUILayout.Label($"COINS: {sessionState.PlayerCoins:N0}", _labelStyle);
                 GUILayout.Label($"IN: {sessionState.TotalInsertedCoins} / WIN: {sessionState.TotalWonCoins}", _labelStyle);
+                GUILayout.Label($"DANCES: {sessionState.TotalDancesCompleted}", _labelStyle);
             }
 
             if (coinPool != null)

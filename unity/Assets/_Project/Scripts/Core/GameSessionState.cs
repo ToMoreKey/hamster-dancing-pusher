@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using HamsterPusher.Lottery;
 using UnityEngine;
 
 namespace HamsterPusher.Core
@@ -11,16 +13,20 @@ namespace HamsterPusher.Core
         [SerializeField] private float jpIncrementPerInsert = 0.5f;
         [SerializeField] private int maxLotteryStock = 10;
 
+        private readonly List<LotteryTicket> _reserveQueue = new List<LotteryTicket>(16);
+
         public int PlayerCoins { get; private set; }
         public float ProgressiveJp { get; private set; }
-        public int LotteryStock { get; private set; }
+        public int LotteryStock => _reserveQueue.Count;
         public int MaxLotteryStock => maxLotteryStock;
+        public IReadOnlyList<LotteryTicket> ReserveQueue => _reserveQueue;
         public int TotalInsertedCoins { get; private set; }
         public int TotalWonCoins { get; private set; }
         public int TotalChuckerHits { get; private set; }
+        public int TotalDancesCompleted { get; private set; }
 
         public event Action OnStateChanged;
-        public event Action<int> OnLotteryStockAdded;
+        public event Action<LotteryTicket> OnTicketEnqueued;
 
         private void Awake()
         {
@@ -29,7 +35,7 @@ namespace HamsterPusher.Core
 
             PlayerCoins = initialPlayerCoins;
             ProgressiveJp = initialProgressiveJp;
-            LotteryStock = 0;
+            _reserveQueue.Clear();
         }
 
         public bool TryConsumeInsertCoin(int cost = 1)
@@ -63,31 +69,43 @@ namespace HamsterPusher.Core
             OnStateChanged?.Invoke();
         }
 
-        public bool AddLotteryStock(int amount = 1)
+        public bool TryEnqueueLotteryTicket(LotteryTicket ticket, bool countAsChuckerHit = true)
         {
-            if (amount <= 0) return false;
-
-            TotalChuckerHits += amount;
-            int prev = LotteryStock;
-            LotteryStock = Mathf.Min(maxLotteryStock, LotteryStock + amount);
-            OnStateChanged?.Invoke();
-
-            if (LotteryStock > prev)
+            if (countAsChuckerHit)
             {
-                OnLotteryStockAdded?.Invoke(LotteryStock);
-                return true;
+                TotalChuckerHits++;
             }
 
-            return false;
+            if (_reserveQueue.Count >= maxLotteryStock)
+            {
+                OnStateChanged?.Invoke();
+                return false;
+            }
+
+            _reserveQueue.Add(ticket);
+            OnStateChanged?.Invoke();
+            OnTicketEnqueued?.Invoke(ticket);
+            return true;
         }
 
-        public bool TryConsumeLotteryStock()
+        public bool TryDequeueLotteryTicket(out LotteryTicket ticket)
         {
-            if (LotteryStock <= 0) return false;
+            if (_reserveQueue.Count == 0)
+            {
+                ticket = default;
+                return false;
+            }
 
-            LotteryStock--;
+            ticket = _reserveQueue[0];
+            _reserveQueue.RemoveAt(0);
             OnStateChanged?.Invoke();
             return true;
+        }
+
+        public void NotifyDanceCompleted()
+        {
+            TotalDancesCompleted++;
+            OnStateChanged?.Invoke();
         }
     }
 }

@@ -1,0 +1,160 @@
+using System.Collections;
+using HamsterPusher.Config;
+using HamsterPusher.Core;
+using HamsterPusher.Mechanics;
+using UnityEngine;
+
+namespace HamsterPusher.Lottery
+{
+    public class DanceLotteryController : MonoBehaviour
+    {
+        public enum LotteryPhase
+        {
+            Idle,
+            Dancing,
+            PoseReveal,
+            Cooldown
+        }
+
+        [Header("References")]
+        [SerializeField] private DanceLotteryConfig config;
+        [SerializeField] private GameSessionState sessionState;
+        [SerializeField] private CoinPayoutShooter payoutShooter;
+        [SerializeField] private PlaceholderHamsterActor hamsterActor;
+
+        public LotteryPhase CurrentPhase { get; private set; } = LotteryPhase.Idle;
+        public LotteryTicket? CurrentTicket { get; private set; }
+        public string LastResultBanner { get; private set; } = "待機中（チャッカー通過でダンス開始）";
+
+        private Coroutine _activeRoutine;
+
+        private void Update()
+        {
+            if (CurrentPhase != LotteryPhase.Idle || sessionState == null) return;
+
+            if (sessionState.TryDequeueLotteryTicket(out var nextTicket))
+            {
+                _activeRoutine = StartCoroutine(RunDanceSequence(nextTicket));
+            }
+        }
+
+        public void EnqueueRandomDebugTicket()
+        {
+            if (sessionState == null || config == null) return;
+            var ticket = config.RollTicket();
+            sessionState.TryEnqueueLotteryTicket(ticket, countAsChuckerHit: false);
+        }
+
+        public void EnqueueDebugTicket(DanceOutcomeType forcedOutcome)
+        {
+            if (sessionState == null || config == null) return;
+            var ticket = config.CreateTicket(forcedOutcome);
+            sessionState.TryEnqueueLotteryTicket(ticket, countAsChuckerHit: false);
+        }
+
+        private IEnumerator RunDanceSequence(LotteryTicket ticket)
+        {
+            CurrentTicket = ticket;
+            CurrentPhase = LotteryPhase.Dancing;
+            LastResultBanner = "ハムスターダンス中...♪";
+
+            float danceDuration = GetDanceDuration(ticket.Outcome);
+            float poseDuration = GetPoseDuration(ticket.Outcome);
+
+            if (hamsterActor != null)
+            {
+                hamsterActor.SetCostumeLevel(0);
+                hamsterActor.SetState(PlaceholderHamsterActor.ActorState.Dancing);
+            }
+
+            // ステップアップ衣装予告（ダンス前半でサングラス、後半で王冠）
+            if (ticket.CostumeLevel >= 1)
+            {
+                yield return new WaitForSeconds(danceDuration * 0.45f);
+                if (hamsterActor != null) hamsterActor.SetCostumeLevel(1);
+
+                if (ticket.CostumeLevel >= 2)
+                {
+                    yield return new WaitForSeconds(danceDuration * 0.30f);
+                    if (hamsterActor != null) hamsterActor.SetCostumeLevel(2);
+                    yield return new WaitForSeconds(danceDuration * 0.25f);
+                }
+                else
+                {
+                    yield return new WaitForSeconds(danceDuration * 0.55f);
+                }
+            }
+            else
+            {
+                yield return new WaitForSeconds(danceDuration);
+            }
+
+            // 決めポーズ＆払い出し
+            CurrentPhase = LotteryPhase.PoseReveal;
+            LastResultBanner = ticket.PoseLabel;
+
+            if (hamsterActor != null)
+            {
+                hamsterActor.SetState(MapOutcomeToActorState(ticket.Outcome));
+            }
+
+            if (ticket.PayoutCoins > 0 && payoutShooter != null)
+            {
+                payoutShooter.EnqueuePayout(ticket.PayoutCoins);
+            }
+
+            yield return new WaitForSeconds(poseDuration);
+
+            // クールダウン
+            CurrentPhase = LotteryPhase.Cooldown;
+            if (hamsterActor != null)
+            {
+                hamsterActor.SetState(PlaceholderHamsterActor.ActorState.Idle);
+                hamsterActor.SetCostumeLevel(0);
+            }
+
+            sessionState?.NotifyDanceCompleted();
+            float delay = config != null ? config.betweenLotteryDelay : 0.35f;
+            yield return new WaitForSeconds(delay);
+
+            CurrentTicket = null;
+            CurrentPhase = LotteryPhase.Idle;
+            _activeRoutine = null;
+        }
+
+        private float GetDanceDuration(DanceOutcomeType outcome)
+        {
+            if (config == null) return 1.2f;
+            return outcome switch
+            {
+                DanceOutcomeType.Miss => config.missDanceDuration,
+                DanceOutcomeType.BigWin or DanceOutcomeType.JpcTrigger => config.bigDanceDuration,
+                _ => config.winDanceDuration
+            };
+        }
+
+        private float GetPoseDuration(DanceOutcomeType outcome)
+        {
+            if (config == null) return 1.0f;
+            return outcome switch
+            {
+                DanceOutcomeType.Miss => config.missPoseDuration,
+                DanceOutcomeType.BigWin or DanceOutcomeType.JpcTrigger => config.bigPoseDuration,
+                _ => config.winPoseDuration
+            };
+        }
+
+        private static PlaceholderHamsterActor.ActorState MapOutcomeToActorState(DanceOutcomeType outcome)
+        {
+            return outcome switch
+            {
+                DanceOutcomeType.Miss => PlaceholderHamsterActor.ActorState.PoseMiss,
+                DanceOutcomeType.SmallWin => PlaceholderHamsterActor.ActorState.PoseSmallWin,
+                DanceOutcomeType.MediumWin => PlaceholderHamsterActor.ActorState.PoseMediumWin,
+                DanceOutcomeType.BigWin => PlaceholderHamsterActor.ActorState.PoseBigWin,
+                DanceOutcomeType.JpcTrigger => PlaceholderHamsterActor.ActorState.PoseJpc,
+                _ => PlaceholderHamsterActor.ActorState.Idle
+            };
+        }
+    }
+}

@@ -27,7 +27,7 @@ namespace HamsterPusher.Editor
         private const int LayerStage = 10;
         private const int LayerTrigger = 11;
 
-        [MenuItem("HamsterPusher/Setup M1 Physics Prototype")]
+        [MenuItem("HamsterPusher/Setup M1-M2 Prototype Scene")]
         public static void BuildM1Prototype()
         {
             EnsureFolders();
@@ -48,6 +48,12 @@ namespace HamsterPusher.Editor
             var matChucker = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Chucker.mat", new Color(0.15f, 0.90f, 0.85f), 0.1f, 0.6f);
             var matHamsterStage = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterStage.mat", new Color(0.92f, 0.62f, 0.25f), 0.1f, 0.35f);
             var matNozzle = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_Nozzle.mat", new Color(0.95f, 0.35f, 0.20f), 0.2f, 0.5f);
+            var matHamsterFur = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterFur.mat", new Color(0.92f, 0.72f, 0.45f), 0.05f, 0.25f);
+            var matHamsterBelly = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterBelly.mat", new Color(0.98f, 0.95f, 0.88f), 0.0f, 0.2f);
+            var matHamsterDark = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterDark.mat", new Color(0.08f, 0.08f, 0.10f), 0.3f, 0.7f);
+            var matHamsterPink = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterPink.mat", new Color(0.96f, 0.58f, 0.65f), 0.0f, 0.3f);
+            var matGold = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterGold.mat", new Color(1.0f, 0.84f, 0.15f), 0.92f, 0.85f);
+            var matMirrorBall = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_MirrorBall.mat", new Color(0.85f, 0.95f, 1.0f), 0.95f, 0.95f);
 
             // 3. Config ScriptableObjects (sync slim 2-tier moving pusher defaults)
             var pusherConfig = LoadOrCreateAsset<PusherConfig>(ConfigDir + "/PusherConfig.asset");
@@ -61,6 +67,9 @@ namespace HamsterPusher.Editor
             var coinConfig = LoadOrCreateAsset<CoinPhysicsConfig>(ConfigDir + "/CoinPhysicsConfig.asset");
             coinConfig.launchVelocity = new Vector3(0f, -2.0f, -0.25f);
             EditorUtility.SetDirty(coinConfig);
+
+            var danceConfig = LoadOrCreateAsset<DanceLotteryConfig>(ConfigDir + "/DanceLotteryConfig.asset");
+            EditorUtility.SetDirty(danceConfig);
 
             // 4. Procedural 16-segment Coin Mesh & Prefabs
             var coinMesh = CreateOrUpdateCoinMesh(MeshDir + "/CoinMesh_16Seg.asset", radius: 0.28f, height: 0.085f, segments: 16);
@@ -79,12 +88,12 @@ namespace HamsterPusher.Editor
             var cam = camGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.08f, 0.10f, 0.15f);
-            cam.fieldOfView = 42f;
+            cam.fieldOfView = 44f;
             cam.nearClipPlane = 0.2f;
             cam.farClipPlane = 100f;
             camGo.AddComponent<AudioListener>();
-            camGo.transform.position = new Vector3(0f, 5.4f, -6.9f);
-            camGo.transform.rotation = Quaternion.Euler(35f, 0f, 0f);
+            camGo.transform.position = new Vector3(0f, 5.6f, -7.2f);
+            camGo.transform.rotation = Quaternion.Euler(33f, 0f, 0f);
 
             // Lighting
             var lightGo = new GameObject("Directional Light");
@@ -100,6 +109,7 @@ namespace HamsterPusher.Editor
             var sessionState = managersRoot.AddComponent<GameSessionState>();
             var coinPool = managersRoot.AddComponent<CoinPool>();
             var densityOptimizer = managersRoot.AddComponent<CoinDensityOptimizer>();
+            var lotteryController = managersRoot.AddComponent<DanceLotteryController>();
             var debugHud = managersRoot.AddComponent<PrototypeDebugHud>();
 
             var coinContainer = new GameObject("CoinPoolContainer");
@@ -131,6 +141,12 @@ namespace HamsterPusher.Editor
             var hamsterStage = CreateBox("HamsterDanceStage_Placeholder", machineRoot.transform,
                 new Vector3(0f, 3.15f, 3.35f), new Vector3(3.8f, 0.35f, 1.6f),
                 matHamsterStage, pmStage, LayerStage);
+
+            // Procedural 3D Placeholder Hamster on top of the rear dance stage
+            var hamsterActor = BuildPlaceholderHamster(
+                machineRoot.transform,
+                new Vector3(0f, 3.33f, 3.25f),
+                matHamsterFur, matHamsterBelly, matHamsterDark, matHamsterPink, matGold, matMirrorBall);
 
             // Side Walls (leave front side-out gaps near z = -2.5..-1.4)
             CreateBox("SideWall_Left_Rear", machineRoot.transform,
@@ -196,10 +212,16 @@ namespace HamsterPusher.Editor
             // 6. Load saved assets AFTER NewScene (NewScene unloads unreferenced assets in Unity 6) and wire references
             pusherConfig = AssetDatabase.LoadAssetAtPath<PusherConfig>(ConfigDir + "/PusherConfig.asset");
             coinConfig = AssetDatabase.LoadAssetAtPath<CoinPhysicsConfig>(ConfigDir + "/CoinPhysicsConfig.asset");
+            danceConfig = AssetDatabase.LoadAssetAtPath<DanceLotteryConfig>(ConfigDir + "/DanceLotteryConfig.asset");
             var normalCoinGo = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/Coin_Normal.prefab");
             var highCoinGo = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/Coin_HighValue.prefab");
             normalCoinPrefab = normalCoinGo != null ? normalCoinGo.GetComponent<CoinEntity>() : null;
             highCoinPrefab = highCoinGo != null ? highCoinGo.GetComponent<CoinEntity>() : null;
+
+            matHamsterFur = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/Mat_HamsterFur.mat");
+            matGold = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/Mat_HamsterGold.mat");
+            SetField(hamsterActor, "normalBodyMaterial", matHamsterFur);
+            SetField(hamsterActor, "goldBodyMaterial", matGold);
 
             SetField(coinPool, "config", coinConfig);
             SetField(coinPool, "normalCoinPrefab", normalCoinPrefab);
@@ -224,12 +246,18 @@ namespace HamsterPusher.Editor
             SetField(densityOptimizer, "coinPool", coinPool);
 
             SetField(chuckerGate, "sessionState", sessionState);
-            SetField(chuckerGate, "payoutShooter", payoutShooter);
+            SetField(chuckerGate, "lotteryConfig", danceConfig);
+
+            SetField(lotteryController, "config", danceConfig);
+            SetField(lotteryController, "sessionState", sessionState);
+            SetField(lotteryController, "payoutShooter", payoutShooter);
+            SetField(lotteryController, "hamsterActor", hamsterActor);
 
             SetField(debugHud, "sessionState", sessionState);
             SetField(debugHud, "coinPool", coinPool);
             SetField(debugHud, "payoutShooter", payoutShooter);
             SetField(debugHud, "densityOptimizer", densityOptimizer);
+            SetField(debugHud, "lotteryController", lotteryController);
 
             // Unused variable suppression
             _ = hamsterStage;
@@ -241,12 +269,121 @@ namespace HamsterPusher.Editor
             RegisterSceneInBuildSettings(ScenePath);
             AssetDatabase.SaveAssets();
 
-            Debug.Log("[HamsterPusher] M1_PhysicsPrototype scene and assets created successfully at: " + ScenePath);
+            Debug.Log("[HamsterPusher] M1-M2 Prototype scene and assets created successfully at: " + ScenePath);
             EditorUtility.DisplayDialog(
-                "M1 Physics Prototype Setup Complete",
-                "M1_PhysicsPrototype シーン・Prefab・Config・Physics設定の生成が完了しました。\nそのまま Play ボタンで物理プロトタイプをテストできます！",
+                "M1-M2 Prototype Setup Complete",
+                "M1-M2 プロトタイプ（2段プッシャー＋仮ハムスターダンス抽選ループ）の生成が完了しました。\nPlay ボタンでチャッカー通過→自動ダンス抽選→物理払い出しを確認できます！",
                 "OK"
             );
+        }
+
+        private static PlaceholderHamsterActor BuildPlaceholderHamster(
+            Transform parent, Vector3 basePos,
+            Material matFur, Material matBelly, Material matDark, Material matPink, Material matGold, Material matMirror)
+        {
+            var root = new GameObject("HamsterActor_Placeholder");
+            root.transform.SetParent(parent);
+            root.transform.position = basePos;
+
+            var bodyRoot = new GameObject("BodyRoot");
+            bodyRoot.transform.SetParent(root.transform);
+            bodyRoot.transform.localPosition = new Vector3(0f, 0.55f, 0f);
+
+            // Torso & head (cute chubby hamster silhouette)
+            var torso = CreateVisualSphere("Torso", bodyRoot.transform, Vector3.zero, new Vector3(0.92f, 1.05f, 0.85f), matFur);
+            CreateVisualSphere("Belly", bodyRoot.transform, new Vector3(0f, -0.05f, -0.26f), new Vector3(0.62f, 0.72f, 0.52f), matBelly);
+
+            // Ears
+            var earL = CreateVisualSphere("Ear_L", bodyRoot.transform, new Vector3(-0.34f, 0.48f, -0.04f), new Vector3(0.24f, 0.24f, 0.16f), matFur);
+            var earR = CreateVisualSphere("Ear_R", bodyRoot.transform, new Vector3(0.34f, 0.48f, -0.04f), new Vector3(0.24f, 0.24f, 0.16f), matFur);
+
+            // Face (eyes, nose, chubby cheeks)
+            CreateVisualSphere("Eye_L", bodyRoot.transform, new Vector3(-0.18f, 0.22f, -0.39f), new Vector3(0.11f, 0.11f, 0.08f), matDark);
+            CreateVisualSphere("Eye_R", bodyRoot.transform, new Vector3(0.18f, 0.22f, -0.39f), new Vector3(0.11f, 0.11f, 0.08f), matDark);
+            CreateVisualSphere("Nose", bodyRoot.transform, new Vector3(0f, 0.12f, -0.43f), new Vector3(0.09f, 0.07f, 0.07f), matPink);
+            var cheekL = CreateVisualSphere("Cheek_L", bodyRoot.transform, new Vector3(-0.34f, 0.08f, -0.30f), new Vector3(0.26f, 0.22f, 0.22f), matFur);
+            var cheekR = CreateVisualSphere("Cheek_R", bodyRoot.transform, new Vector3(0.34f, 0.08f, -0.30f), new Vector3(0.26f, 0.22f, 0.22f), matFur);
+
+            // Arms
+            var armL = CreateVisualSphere("Arm_L", bodyRoot.transform, new Vector3(-0.48f, 0.02f, -0.10f), new Vector3(0.22f, 0.34f, 0.22f), matFur);
+            var armR = CreateVisualSphere("Arm_R", bodyRoot.transform, new Vector3(0.48f, 0.02f, -0.10f), new Vector3(0.22f, 0.34f, 0.22f), matFur);
+
+            // Costume 1: Sunglasses
+            var sunglasses = new GameObject("Costume_Sunglasses");
+            sunglasses.transform.SetParent(bodyRoot.transform);
+            sunglasses.transform.localPosition = new Vector3(0f, 0.22f, -0.45f);
+            CreateVisualBox("Lens_L", sunglasses.transform, new Vector3(-0.19f, 0f, 0f), new Vector3(0.26f, 0.14f, 0.06f), matDark);
+            CreateVisualBox("Lens_R", sunglasses.transform, new Vector3(0.19f, 0f, 0f), new Vector3(0.26f, 0.14f, 0.06f), matDark);
+            CreateVisualBox("Bridge", sunglasses.transform, Vector3.zero, new Vector3(0.18f, 0.05f, 0.05f), matDark);
+
+            // Costume 2: Gold Crown
+            var crown = new GameObject("Costume_Crown");
+            crown.transform.SetParent(bodyRoot.transform);
+            crown.transform.localPosition = new Vector3(0f, 0.62f, 0f);
+            CreateVisualBox("CrownBase", crown.transform, Vector3.zero, new Vector3(0.42f, 0.14f, 0.42f), matGold);
+            CreateVisualBox("CrownPeak_C", crown.transform, new Vector3(0f, 0.12f, -0.16f), new Vector3(0.12f, 0.14f, 0.08f), matGold);
+            CreateVisualBox("CrownPeak_L", crown.transform, new Vector3(-0.16f, 0.10f, -0.16f), new Vector3(0.10f, 0.12f, 0.08f), matGold);
+            CreateVisualBox("CrownPeak_R", crown.transform, new Vector3(0.16f, 0.10f, -0.16f), new Vector3(0.10f, 0.12f, 0.08f), matGold);
+
+            // JPC Effect: Overhead Mirror Ball
+            var mirrorBall = CreateVisualSphere("Effect_MirrorBall", root.transform, new Vector3(0f, 2.05f, 0f), Vector3.one * 0.55f, matMirror);
+
+            var actor = root.AddComponent<PlaceholderHamsterActor>();
+            SetField(actor, "bodyRoot", bodyRoot.transform);
+            SetField(actor, "leftArm", armL.transform);
+            SetField(actor, "rightArm", armR.transform);
+            SetField(actor, "leftCheek", cheekL.transform);
+            SetField(actor, "rightCheek", cheekR.transform);
+            SetField(actor, "sunglassesObject", sunglasses);
+            SetField(actor, "crownObject", crown);
+            SetField(actor, "mirrorBallObject", mirrorBall.transform);
+
+            var bodyRenderers = new[]
+            {
+                torso.GetComponent<MeshRenderer>(),
+                earL.GetComponent<MeshRenderer>(),
+                earR.GetComponent<MeshRenderer>(),
+                cheekL.GetComponent<MeshRenderer>(),
+                cheekR.GetComponent<MeshRenderer>(),
+                armL.GetComponent<MeshRenderer>(),
+                armR.GetComponent<MeshRenderer>()
+            };
+            SetObjectArrayField(actor, "bodyRenderers", bodyRenderers);
+
+            return actor;
+        }
+
+        private static GameObject CreateVisualSphere(string name, Transform parent, Vector3 localPos, Vector3 scale, Material mat)
+        {
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = name;
+            go.transform.SetParent(parent);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = scale;
+
+            var col = go.GetComponent<Collider>();
+            if (col != null) Object.DestroyImmediate(col);
+
+            var mr = go.GetComponent<MeshRenderer>();
+            if (mr != null) mr.sharedMaterial = mat;
+
+            return go;
+        }
+
+        private static void SetObjectArrayField(Object target, string fieldName, Object[] values)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(fieldName);
+            if (prop != null && prop.isArray)
+            {
+                prop.arraySize = values.Length;
+                for (int i = 0; i < values.Length; i++)
+                {
+                    prop.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
+                }
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(target);
+            }
         }
 
         private static void EnsureFolders()
