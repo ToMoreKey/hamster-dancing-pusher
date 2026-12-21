@@ -21,10 +21,13 @@ MonoBehaviour:
   mediumWinCoins: 40
   bigWinCoins: 100
   jpcPlaceholderCoins: 50
-  missDanceDuration: 0.9
-  winDanceDuration: 1.6
-  bigDanceDuration: 2.1
-  missPoseDuration: 0.65
-  winPoseDuration: 1.25
-  bigPoseDuration: 1.85
+  missDanceDuration: 3.5
+  winDanceDuration: 4.5
+  bigDanceDuration: 5.5
+  missPoseDuration: 2
+  winPoseDuration: 3
+  bigPoseDuration: 4
   betweenLotteryDelay: 0.35
+  missVideoMaxWait: 4.5
+  mediumVideoMaxWait: 7
+  bigVideoMaxWait: 10.5

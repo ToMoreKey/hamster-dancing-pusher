@@ -34,5 +34,10 @@ namespace HamsterPusher.Lottery
         /// 現在の非ループ演出クリップが最後まで再生完了したかどうか。
         /// </summary>
         public virtual bool HasOneShotClipFinished => true;
+
+        /// <summary>
+        /// 動画の Prepare 待ち中かどうか（待機時間から準備ラグを除外するため）。
+        /// </summary>
+        public virtual bool IsPreparingClip => false;
     }
 }

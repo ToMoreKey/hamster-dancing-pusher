@@ -80,6 +80,14 @@ namespace HamsterPusher.Lottery
             {
                 hamsterActor.SetCostumeLevel(0);
                 hamsterActor.SetState(HamsterActorState.Dancing);
+
+                // 動画のPrepareラグでダンス表示時間が削られないよう最大1.0秒まで準備完了を待つ
+                float prepWait = 0f;
+                while (hamsterActor.IsPreparingClip && prepWait < 1.0f)
+                {
+                    prepWait += Time.deltaTime;
+                    yield return null;
+                }
             }
 
             // ステップアップ衣装予告（ダンス前半でサングラス、後半で王冠）

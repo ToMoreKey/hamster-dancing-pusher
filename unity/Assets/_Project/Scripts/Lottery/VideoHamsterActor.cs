@@ -61,9 +61,11 @@ namespace HamsterPusher.Lottery
         private VideoClip _requestedClip;
         private bool _isOneShot;
         private bool _oneShotFinished = true;
+        private bool _isPreparing;
 
         public override bool IsPlayingOneShotClip => _playingVideo && _isOneShot && !_oneShotFinished;
         public override bool HasOneShotClipFinished => !_playingVideo || !_isOneShot || _oneShotFinished;
+        public override bool IsPreparingClip => _playingVideo && _isPreparing;
 
         private void Awake()
         {
@@ -162,6 +164,7 @@ namespace HamsterPusher.Lottery
                 if (_requestedClip != clip || _isOneShot || (!videoPlayer.isPlaying && !videoPlayer.isPrepared))
                 {
                     _requestedClip = clip;
+                    _isPreparing = true;
                     videoPlayer.Stop();
                     videoPlayer.clip = clip;
                     videoPlayer.Prepare();
@@ -172,6 +175,7 @@ namespace HamsterPusher.Lottery
                 _playingVideo = false;
                 _isOneShot = false;
                 _oneShotFinished = true;
+                _isPreparing = false;
                 _requestedClip = null;
                 if (videoPlayer != null && videoPlayer.isPlaying)
                 {
@@ -212,6 +216,7 @@ namespace HamsterPusher.Lottery
             if (!_playingVideo || source == null) return;
             if (source.clip != _requestedClip) return;
 
+            _isPreparing = false;
             source.time = 0d;
             source.Play();
         }
