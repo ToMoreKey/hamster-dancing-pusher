@@ -38,6 +38,7 @@ namespace HamsterPusher.UI
         private GUIStyle _headerStyle;
         private GUIStyle _labelStyle;
         private GUIStyle _bannerStyle;
+        private GUIStyle _guideStyle;
         private GUIStyle _rushTitleStyle;
         private GUIStyle _rushSubStyle;
         private GUIStyle _buttonStyle;
@@ -98,25 +99,35 @@ namespace HamsterPusher.UI
                 normal = { textColor = new Color(1f, 0.95f, 0.55f) }
             };
 
-            _rushTitleStyle = new GUIStyle(GUI.skin.label)
+            _guideStyle = new GUIStyle(GUI.skin.box)
             {
-                fontSize = 23,
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = new Color(1f, 0.92f, 0.25f) }
-            };
-
-            _rushSubStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 16,
+                fontSize = 14,
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
                 normal = { textColor = Color.white }
             };
 
+            _rushTitleStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 22,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true,
+                normal = { textColor = new Color(1f, 0.92f, 0.25f) }
+            };
+
+            _rushSubStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 15,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true,
+                normal = { textColor = Color.white }
+            };
+
             _buttonStyle = new GUIStyle(GUI.skin.button)
             {
-                fontSize = 14,
+                fontSize = 13,
                 fontStyle = FontStyle.Bold
             };
 
@@ -132,35 +143,41 @@ namespace HamsterPusher.UI
         {
             EnsureStyles();
 
-            // 仮想高さ 720px 基準で均一スケーリング（高解像度 Android 端末でも文字・ボタンが切れない）
+            // 仮想高さ 720px 基準で均一スケーリング + Screen.safeArea 対応（ノッチ・パンチホール・下部バー回避）
             float uiScale = Screen.height / VirtualHeight;
             _lastUiScale = uiScale;
             float vw = Screen.width / uiScale;
             float vh = VirtualHeight;
 
+            Rect safe = Screen.safeArea;
+            float safeLeft = Mathf.Max(14f, safe.xMin / uiScale + 8f);
+            float safeRight = Mathf.Max(14f, (Screen.width - safe.xMax) / uiScale + 8f);
+            float safeTop = Mathf.Max(12f, (Screen.height - safe.yMax) / uiScale + 6f);
+            float safeBottom = Mathf.Max(10f, safe.yMin / uiScale + 6f);
+
             Matrix4x4 prevMatrix = GUI.matrix;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
 
-            float margin = 14f;
-            float panelW = Mathf.Clamp(vw * 0.25f, 290f, 340f);
-            float leftH = _showDebugPanel ? 470f : 255f;
-            float rightH = _showDebugPanel ? 510f : 220f;
+            float panelW = Mathf.Clamp(vw * 0.26f, 310f, 360f);
+            float leftH = _showDebugPanel ? 470f : 265f;
+            float rightH = _showDebugPanel ? 485f : 215f;
 
-            _leftPanelRect = new Rect(margin, margin, panelW, leftH);
-            _rightPanelRect = new Rect(vw - panelW - margin, margin, panelW, rightH);
+            _leftPanelRect = new Rect(safeLeft, safeTop, panelW, leftH);
+            _rightPanelRect = new Rect(vw - panelW - safeRight, safeTop, panelW, rightH);
 
             DrawLeftPanel(_leftPanelRect);
             DrawRightPanel(_rightPanelRect);
 
             if (jpcRushController != null && jpcRushController.IsRushActive)
             {
-                DrawJpcRushBanner(vw);
+                float maxCenterW = Mathf.Max(340f, vw - (panelW * 2f + safeLeft + safeRight + 24f));
+                DrawJpcRushBanner(vw, safeTop, maxCenterW);
             }
 
-            float guideW = Mathf.Min(vw * 0.48f, 560f);
-            float guideH = 34f;
-            Rect guideRect = new Rect((vw - guideW) * 0.5f, vh - guideH - 10f, guideW, guideH);
-            GUI.Box(guideRect, "画面中央をタップ／長押しでコイン投入（投入口は左右にスイング）", _boxStyle);
+            float guideW = Mathf.Min(vw - safeLeft - safeRight - 20f, 560f);
+            float guideH = 36f;
+            Rect guideRect = new Rect((vw - guideW) * 0.5f, vh - guideH - safeBottom, guideW, guideH);
+            GUI.Box(guideRect, "画面中央をタップ／長押しでコイン投入（投入口は左右にスイング）", _guideStyle);
 
             GUI.matrix = prevMatrix;
         }
@@ -362,12 +379,12 @@ namespace HamsterPusher.UI
                 if (i < queue.Count)
                 {
                     GUI.contentColor = GetSeedGuiColor(queue[i].SeedColor);
-                    GUILayout.Box("●", _seedBadgeStyle, GUILayout.Width(24), GUILayout.Height(24));
+                    GUILayout.Box("●", _seedBadgeStyle, GUILayout.Width(22), GUILayout.Height(24));
                 }
                 else
                 {
                     GUI.contentColor = new Color(0.45f, 0.45f, 0.45f, 0.7f);
-                    GUILayout.Box("·", _seedBadgeStyle, GUILayout.Width(24), GUILayout.Height(24));
+                    GUILayout.Box("·", _seedBadgeStyle, GUILayout.Width(22), GUILayout.Height(24));
                 }
             }
             GUI.contentColor = prevContent;
@@ -385,11 +402,11 @@ namespace HamsterPusher.UI
             };
         }
 
-        private void DrawJpcRushBanner(float virtualWidth)
+        private void DrawJpcRushBanner(float virtualWidth, float topY, float maxCenterW)
         {
-            float bannerW = Mathf.Clamp(virtualWidth * 0.44f, 440f, 640f);
-            float bannerH = 82f;
-            Rect rect = new Rect((virtualWidth - bannerW) * 0.5f, 14f, bannerW, bannerH);
+            float bannerW = Mathf.Clamp(maxCenterW, 340f, 620f);
+            float bannerH = 90f;
+            Rect rect = new Rect((virtualWidth - bannerW) * 0.5f, topY, bannerW, bannerH);
 
             Color prevBg = GUI.backgroundColor;
             GUI.backgroundColor = jpcRushController.CurrentPhase == JpcRushController.RushPhase.JpAwarded
