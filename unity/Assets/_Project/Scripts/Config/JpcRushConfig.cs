@@ -33,7 +33,7 @@ namespace HamsterPusher.Config
         [Header("Staging & Timing (Seconds)")]
         [Min(0.3f)] public float introDuration = 2.6f;
         [Min(0.4f)] public float roundDanceDuration = 4.2f;
-        [Min(0.4f)] public float continueRevealDuration = 2.8f;
+        [Min(0.4f)] public float continueRevealDuration = 5.2f;
         [Min(0.5f)] public float jpCelebrationDuration = 5.0f;
         [Min(0.5f)] public float failSuspenseDuration = 2.8f;
         [Min(0.5f)] public float revivalDuration = 3.2f;

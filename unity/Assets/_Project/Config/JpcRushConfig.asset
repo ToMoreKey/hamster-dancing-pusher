@@ -20,7 +20,7 @@ MonoBehaviour:
   highValueCoinUnit: 10
   introDuration: 2.6
   roundDanceDuration: 4.2
-  continueRevealDuration: 2.8
+  continueRevealDuration: 5.2
   jpCelebrationDuration: 5
   failSuspenseDuration: 2.8
   revivalDuration: 3.2
