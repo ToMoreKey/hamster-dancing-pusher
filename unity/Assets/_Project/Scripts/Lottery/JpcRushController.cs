@@ -157,9 +157,10 @@ namespace HamsterPusher.Lottery
                     hamsterActor.SetState(HamsterActorState.Dancing);
                     hamsterActor.SetGoldMode(true);
                     hamsterActor.SetMirrorBallActive(true);
+                    yield return WaitForVideoPrepare();
                 }
 
-                yield return new WaitForSeconds(config != null ? config.roundDanceDuration : 1.5f);
+                yield return new WaitForSeconds(config != null ? config.roundDanceDuration : 4.2f);
 
                 float contRate = config != null ? config.continuationRate : 0.80f;
                 bool continued = Random.value < contRate;
@@ -178,10 +179,11 @@ namespace HamsterPusher.Lottery
                     if (hamsterActor != null)
                     {
                         hamsterActor.SetState(HamsterActorState.PoseMiss);
+                        yield return WaitForVideoPrepare();
                     }
                     audioManager?.PlayMiss();
 
-                    yield return new WaitForSeconds(config != null ? config.failSuspenseDuration : 1.3f);
+                    yield return new WaitForSeconds(config != null ? config.failSuspenseDuration : 2.8f);
 
                     float revRate = config != null ? config.revivalRate : 0.22f;
                     bool revived = _forceRevivalOnce || (Random.value < revRate);
@@ -201,9 +203,10 @@ namespace HamsterPusher.Lottery
                             hamsterActor.SetState(HamsterActorState.PoseBigWin);
                             hamsterActor.SetGoldMode(true);
                             hamsterActor.SetMirrorBallActive(true);
+                            yield return WaitForVideoPrepare();
                         }
 
-                        yield return new WaitForSeconds(config != null ? config.revivalDuration : 1.4f);
+                        yield return new WaitForSeconds(config != null ? config.revivalDuration : 3.2f);
                         yield return HandleRoundSuccess(jpTarget);
                     }
                     else
@@ -253,9 +256,10 @@ namespace HamsterPusher.Lottery
             if (hamsterActor != null)
             {
                 hamsterActor.SetState(HamsterActorState.PoseJpc);
+                yield return WaitForVideoPrepare();
             }
 
-            yield return new WaitForSeconds(config != null ? config.continueRevealDuration : 1.1f);
+            yield return new WaitForSeconds(config != null ? config.continueRevealDuration : 2.8f);
 
             // Check Progressive JP milestone (once per rush at target streak)
             if (!ProgressiveJpWonInThisRush && CurrentStreak >= jpTarget && sessionState != null)
@@ -277,9 +281,21 @@ namespace HamsterPusher.Lottery
                     hamsterActor.SetState(HamsterActorState.PoseBigWin);
                     hamsterActor.SetGoldMode(true);
                     hamsterActor.SetMirrorBallActive(true);
+                    yield return WaitForVideoPrepare();
                 }
 
-                yield return new WaitForSeconds(config != null ? config.jpCelebrationDuration : 2.4f);
+                yield return new WaitForSeconds(config != null ? config.jpCelebrationDuration : 5.0f);
+            }
+        }
+
+        private IEnumerator WaitForVideoPrepare()
+        {
+            if (hamsterActor == null) yield break;
+            float wait = 0f;
+            while (hamsterActor.IsPreparingClip && wait < 1.0f)
+            {
+                wait += Time.deltaTime;
+                yield return null;
             }
         }
 

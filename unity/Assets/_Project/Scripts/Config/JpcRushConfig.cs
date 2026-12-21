@@ -31,17 +31,17 @@ namespace HamsterPusher.Config
         public int highValueCoinUnit = 10;
 
         [Header("Staging & Timing (Seconds)")]
-        [Min(0.3f)] public float introDuration = 1.6f;
-        [Min(0.4f)] public float roundDanceDuration = 1.5f;
-        [Min(0.4f)] public float continueRevealDuration = 1.1f;
-        [Min(0.5f)] public float jpCelebrationDuration = 2.4f;
-        [Min(0.5f)] public float failSuspenseDuration = 1.3f;
-        [Min(0.5f)] public float revivalDuration = 1.4f;
-        [Min(0.5f)] public float outroDuration = 2.0f;
+        [Min(0.3f)] public float introDuration = 2.6f;
+        [Min(0.4f)] public float roundDanceDuration = 4.2f;
+        [Min(0.4f)] public float continueRevealDuration = 2.8f;
+        [Min(0.5f)] public float jpCelebrationDuration = 5.0f;
+        [Min(0.5f)] public float failSuspenseDuration = 2.8f;
+        [Min(0.5f)] public float revivalDuration = 3.2f;
+        [Min(0.5f)] public float outroDuration = 2.8f;
 
         [Header("Lighting & Camera")]
         [Range(0.05f, 1.0f)] public float darkenedLightIntensity = 0.22f;
-        public Vector3 jpcCameraOffset = new Vector3(0f, -0.4f, 1.6f);
-        public float jpcCameraPitchOffset = -5f;
+        public Vector3 jpcCameraOffset = new Vector3(0f, -1.35f, 6.8f);
+        public float jpcCameraPitchOffset = -16f;
     }
 }

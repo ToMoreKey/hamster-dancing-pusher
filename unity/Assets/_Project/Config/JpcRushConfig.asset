@@ -18,13 +18,13 @@ MonoBehaviour:
   revivalRate: 0.22
   useHighValueCoinsForJpPayout: 1
   highValueCoinUnit: 10
-  introDuration: 1.6
-  roundDanceDuration: 1.5
-  continueRevealDuration: 1.1
-  jpCelebrationDuration: 2.4
-  failSuspenseDuration: 1.3
-  revivalDuration: 1.4
-  outroDuration: 2
+  introDuration: 2.6
+  roundDanceDuration: 4.2
+  continueRevealDuration: 2.8
+  jpCelebrationDuration: 5
+  failSuspenseDuration: 2.8
+  revivalDuration: 3.2
+  outroDuration: 2.8
   darkenedLightIntensity: 0.22
-  jpcCameraOffset: {x: 0, y: -0.4, z: 1.6}
-  jpcCameraPitchOffset: -5
+  jpcCameraOffset: {x: 0, y: -1.35, z: 6.8}
+  jpcCameraPitchOffset: -16
