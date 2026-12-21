@@ -440,7 +440,10 @@ namespace HamsterPusher.Core
 
         private Material MakeMat(Color color, float metallic, float smoothness, Color? emission = null)
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit")
+                ?? Shader.Find("Standard")
+                ?? Shader.Find("Sprites/Default");
+            if (shader == null) return null;
             var mat = new Material(shader);
             if (mat.HasProperty(BaseColorId)) mat.SetColor(BaseColorId, color);
             else mat.color = color;

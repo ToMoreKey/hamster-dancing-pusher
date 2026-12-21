@@ -15,6 +15,7 @@ namespace HamsterPusher.Editor
         private const string BrassMatPath = "Assets/_Project/Materials/Mat_BrassTrim.mat";
         private const string WallMatPath = "Assets/_Project/Materials/Mat_Wall.mat";
         private const string MirrorBallMatPath = "Assets/_Project/Materials/Mat_MirrorBall.mat";
+        private const string MonitorScreenMatPath = "Assets/_Project/Materials/Mat_MonitorScreen.mat";
 
         [MenuItem("HamsterPusher/Create Video Monitor Hamster Prefab")]
         public static void CreateVideoMonitorPrefab()
@@ -44,6 +45,7 @@ namespace HamsterPusher.Editor
             var matGold = AssetDatabase.LoadAssetAtPath<Material>(BrassMatPath);
             var matBezel = AssetDatabase.LoadAssetAtPath<Material>(WallMatPath);
             var matMirror = AssetDatabase.LoadAssetAtPath<Material>(MirrorBallMatPath);
+            var matScreen = EnsureMonitorScreenMaterial();
 
             var root = new GameObject("Hamster_Custom");
 
@@ -61,7 +63,7 @@ namespace HamsterPusher.Editor
 
             // 16:9 Video Screen Quad (faces -Z toward player camera)
             var screenQuad = CreateVisualPrimitive(PrimitiveType.Quad, "MonitorScreen_Quad", monitorPivot.transform,
-                new Vector3(0f, 0f, -0.02f), new Vector3(3.04f, 1.71f, 1f), null);
+                new Vector3(0f, 0f, -0.02f), new Vector3(3.04f, 1.71f, 1f), matScreen);
 
             // Fallback 2D Sprite positioned slightly in front of screen when no video clip is assigned
             var fallbackRoot = new GameObject("Fallback2D_Root");
@@ -119,6 +121,32 @@ namespace HamsterPusher.Editor
                 "Video Monitor Hamster Prefab Created",
                 $"大型液晶モニター版 Prefab を生成しました:\n{PrefabPath}\n・認識された動画(.mp4): {videoCount}/7\n（動画がないポーズは自動で2Dイラストへフォールバックします）\n\n次に「HamsterPusher > Setup M1-M4 Complete Prototype」を実行するとステージへ反映されます！",
                 "OK");
+        }
+
+        private static Material EnsureMonitorScreenMaterial()
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(MonitorScreenMatPath);
+            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Texture") ?? Shader.Find("Sprites/Default");
+            if (mat == null)
+            {
+                string dir = Path.GetDirectoryName(MonitorScreenMatPath);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+                mat = new Material(unlit);
+                mat.name = "Mat_MonitorScreen";
+                if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+                else mat.color = Color.white;
+                AssetDatabase.CreateAsset(mat, MonitorScreenMatPath);
+                AssetDatabase.SaveAssets();
+            }
+            else if (unlit != null && mat.shader != unlit)
+            {
+                mat.shader = unlit;
+                EditorUtility.SetDirty(mat);
+            }
+            return mat;
         }
 
         private static VideoClip LoadVideo(string fileName)

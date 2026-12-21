@@ -133,9 +133,26 @@ namespace HamsterPusher.Lottery
 
             if (screenRenderer != null)
             {
-                Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Texture");
-                _runtimeScreenMat = new Material(unlit);
-                screenRenderer.sharedMaterial = _runtimeScreenMat;
+                if (screenRenderer.sharedMaterial != null)
+                {
+                    _runtimeScreenMat = new Material(screenRenderer.sharedMaterial);
+                }
+                else
+                {
+                    Shader unlit = Shader.Find("Universal Render Pipeline/Unlit")
+                        ?? Shader.Find("Unlit/Texture")
+                        ?? Shader.Find("Sprites/Default")
+                        ?? Shader.Find("Universal Render Pipeline/Lit");
+                    if (unlit != null)
+                    {
+                        _runtimeScreenMat = new Material(unlit);
+                    }
+                }
+
+                if (_runtimeScreenMat != null)
+                {
+                    screenRenderer.sharedMaterial = _runtimeScreenMat;
+                }
             }
         }
 
