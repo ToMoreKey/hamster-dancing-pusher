@@ -58,6 +58,7 @@ namespace HamsterPusher.Lottery
         private Vector3 _fallbackOriginScale = Vector3.one;
         private bool _playingVideo;
         private bool _goldMode;
+        private VideoClip _requestedClip;
 
         private void Awake()
         {
@@ -78,6 +79,7 @@ namespace HamsterPusher.Lottery
         {
             if (videoPlayer != null)
             {
+                videoPlayer.prepareCompleted -= OnVideoPrepared;
                 videoPlayer.Stop();
                 videoPlayer.targetTexture = null;
             }
@@ -116,6 +118,8 @@ namespace HamsterPusher.Lottery
             videoPlayer.audioOutputMode = VideoAudioOutputMode.None; // ゲーム側SEと干渉させない
             videoPlayer.aspectRatio = VideoAspectRatio.FitOutside;
             videoPlayer.skipOnDrop = true;
+            videoPlayer.prepareCompleted -= OnVideoPrepared;
+            videoPlayer.prepareCompleted += OnVideoPrepared;
 
             if (screenRenderer != null)
             {
@@ -143,16 +147,18 @@ namespace HamsterPusher.Lottery
                 SetScreenTexture(_rt, screenVideoTint);
                 videoPlayer.isLooping = ShouldLoop(newState);
 
-                if (videoPlayer.clip != clip || !videoPlayer.isPlaying)
+                if (_requestedClip != clip || (!videoPlayer.isPlaying && !videoPlayer.isPrepared))
                 {
+                    _requestedClip = clip;
+                    videoPlayer.Stop();
                     videoPlayer.clip = clip;
-                    videoPlayer.time = 0d;
-                    videoPlayer.Play();
+                    videoPlayer.Prepare();
                 }
             }
             else
             {
                 _playingVideo = false;
+                _requestedClip = null;
                 if (videoPlayer != null && videoPlayer.isPlaying)
                 {
                     videoPlayer.Stop();
@@ -185,6 +191,15 @@ namespace HamsterPusher.Lottery
         {
             _goldMode = gold;
             UpdateFrameGlow();
+        }
+
+        private void OnVideoPrepared(VideoPlayer source)
+        {
+            if (!_playingVideo || source == null) return;
+            if (source.clip != _requestedClip) return;
+
+            source.time = 0d;
+            source.Play();
         }
 
         private VideoClip GetClipForState(HamsterActorState state)
