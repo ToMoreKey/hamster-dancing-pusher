@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using HamsterPusher.Audio;
 using UnityEngine;
@@ -8,7 +9,7 @@ namespace HamsterPusher.Core
     [Serializable]
     public class GameSaveData
     {
-        public int version = 1;
+        public int version = 2;
         public int playerCoins = 200;
         public float progressiveJp = 500f;
         public int totalInsertedCoins;
@@ -21,6 +22,10 @@ namespace HamsterPusher.Core
         public long lastSavedUtcTicks;
         public bool isMuted;
         public bool coinReflectionEnabled = true;
+        public List<string> ownedShopItemIds = new List<string>();
+        public string equippedLeftItemId = CageShopManager.DefaultLeftId;
+        public string equippedRightItemId = CageShopManager.DefaultRightId;
+        public string equippedThemeId = CageShopManager.DefaultThemeId;
     }
 
     public class SaveDataManager : MonoBehaviour
@@ -28,6 +33,7 @@ namespace HamsterPusher.Core
         [SerializeField] private GameSessionState sessionState;
         [SerializeField] private ProceduralAudioManager audioManager;
         [SerializeField] private VisualSettingsManager visualSettingsManager;
+        [SerializeField] private CageShopManager cageShopManager;
         [SerializeField] private float autoSaveIntervalSeconds = 10f;
 
         private string _savePath;
@@ -125,6 +131,15 @@ namespace HamsterPusher.Core
                 {
                     visualSettingsManager.SetCoinReflectionEnabled(data.coinReflectionEnabled);
                 }
+
+                if (cageShopManager != null)
+                {
+                    cageShopManager.ApplyLoadedShopState(
+                        data.ownedShopItemIds,
+                        data.equippedLeftItemId,
+                        data.equippedRightItemId,
+                        data.equippedThemeId);
+                }
             }
             catch (Exception ex)
             {
@@ -152,7 +167,11 @@ namespace HamsterPusher.Core
                     collectedBalls = sessionState.CollectedBalls,
                     lastSavedUtcTicks = DateTime.UtcNow.Ticks,
                     isMuted = audioManager != null && audioManager.IsMuted,
-                    coinReflectionEnabled = visualSettingsManager == null || visualSettingsManager.CoinReflectionEnabled
+                    coinReflectionEnabled = visualSettingsManager == null || visualSettingsManager.CoinReflectionEnabled,
+                    ownedShopItemIds = cageShopManager != null ? cageShopManager.ExportOwnedIds() : new List<string>(),
+                    equippedLeftItemId = cageShopManager != null ? cageShopManager.EquippedLeftId : CageShopManager.DefaultLeftId,
+                    equippedRightItemId = cageShopManager != null ? cageShopManager.EquippedRightId : CageShopManager.DefaultRightId,
+                    equippedThemeId = cageShopManager != null ? cageShopManager.EquippedThemeId : CageShopManager.DefaultThemeId
                 };
 
                 string json = JsonUtility.ToJson(data, true);
@@ -182,6 +201,7 @@ namespace HamsterPusher.Core
             HasLoadedSaveFile = false;
             LoadedLastSavedUtcTicks = 0;
             sessionState?.ResetToDefaults();
+            cageShopManager?.ResetToDefaults();
             Save();
         }
     }

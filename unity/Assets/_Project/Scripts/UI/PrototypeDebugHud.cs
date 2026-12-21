@@ -21,15 +21,19 @@ namespace HamsterPusher.UI
         [SerializeField] private ProceduralAudioManager audioManager;
         [SerializeField] private VisualSettingsManager visualSettingsManager;
         [SerializeField] private FieldGimmickManager gimmickManager;
+        [SerializeField] private CageShopManager cageShopManager;
 
         [Header("Display Mode")]
         [SerializeField] private bool showDebugPanelOnStart = false;
 
         private static Rect _leftPanelRect;
         private static Rect _rightPanelRect;
+        private static Rect _shopModalRect;
+        private static bool _shopOpenStatic;
         private static float _lastUiScale = 1f;
 
         private bool _showDebugPanel;
+        private bool _showShopModal;
         private float _fpsTimer;
         private int _fpsFrames;
         private float _currentFps = 60f;
@@ -51,6 +55,7 @@ namespace HamsterPusher.UI
 
         public static bool IsScreenPointOverHud(Vector2 screenPoint)
         {
+            if (_shopOpenStatic) return true;
             float scale = Mathf.Max(0.1f, _lastUiScale);
             Vector2 guiPos = new Vector2(screenPoint.x / scale, (Screen.height - screenPoint.y) / scale);
             return _leftPanelRect.Contains(guiPos) || _rightPanelRect.Contains(guiPos);
@@ -160,7 +165,7 @@ namespace HamsterPusher.UI
 
             float panelW = Mathf.Clamp(vw * 0.26f, 310f, 360f);
             float leftH = _showDebugPanel ? 470f : 265f;
-            float rightH = _showDebugPanel ? 485f : 215f;
+            float rightH = _showDebugPanel ? 520f : 255f;
 
             _leftPanelRect = new Rect(safeLeft, safeTop, panelW, leftH);
             _rightPanelRect = new Rect(vw - panelW - safeRight, safeTop, panelW, rightH);
@@ -172,6 +177,12 @@ namespace HamsterPusher.UI
             {
                 float maxCenterW = Mathf.Max(340f, vw - (panelW * 2f + safeLeft + safeRight + 24f));
                 DrawJpcRushBanner(vw, safeTop, maxCenterW);
+            }
+
+            _shopOpenStatic = _showShopModal && cageShopManager != null;
+            if (_shopOpenStatic)
+            {
+                DrawShopModal(vw, vh, safeLeft, safeRight, safeTop, safeBottom);
             }
 
             float guideW = Mathf.Min(vw - safeLeft - safeRight - 20f, 560f);
@@ -289,6 +300,16 @@ namespace HamsterPusher.UI
                 _showDebugPanel = !_showDebugPanel;
             }
             GUILayout.EndHorizontal();
+
+            if (cageShopManager != null)
+            {
+                GUILayout.Space(5);
+                string shopBtn = _showShopModal ? "ケージショップを閉じる" : "ケージショップ (SHOP)";
+                if (GUILayout.Button(shopBtn, _buttonStyle, GUILayout.Height(32)))
+                {
+                    _showShopModal = !_showShopModal;
+                }
+            }
 
             if (recoveryManager != null)
             {
@@ -419,6 +440,83 @@ namespace HamsterPusher.UI
             GUILayout.EndArea();
 
             GUI.backgroundColor = prevBg;
+        }
+
+        private void DrawShopModal(float vw, float vh, float safeLeft, float safeRight, float safeTop, float safeBottom)
+        {
+            float modalW = Mathf.Min(vw - safeLeft - safeRight - 40f, 780f);
+            float modalH = Mathf.Min(vh - safeTop - safeBottom - 60f, 430f);
+            _shopModalRect = new Rect((vw - modalW) * 0.5f, (vh - modalH) * 0.5f, modalW, modalH);
+
+            Color prevBg = GUI.backgroundColor;
+            GUI.backgroundColor = new Color(0.08f, 0.10f, 0.16f, 0.96f);
+            GUILayout.BeginArea(_shopModalRect, _boxStyle);
+            GUI.backgroundColor = prevBg;
+
+            GUILayout.BeginHorizontal();
+            int coins = sessionState != null ? sessionState.PlayerCoins : 0;
+            GUILayout.Label($"ハムのケージショップ   所持コイン: {coins:N0} 枚", _headerStyle);
+            if (GUILayout.Button("閉じる ×", _buttonStyle, GUILayout.Width(96), GUILayout.Height(30)))
+            {
+                _showShopModal = false;
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(8);
+
+            GUILayout.BeginHorizontal();
+            DrawShopColumn("左アイテム", CageItemSlot.LeftDecor, coins);
+            GUILayout.Space(8);
+            DrawShopColumn("右アイテム", CageItemSlot.RightDecor, coins);
+            GUILayout.Space(8);
+            DrawShopColumn("ステージテーマ", CageItemSlot.StageTheme, coins);
+            GUILayout.EndHorizontal();
+
+            GUILayout.EndArea();
+        }
+
+        private void DrawShopColumn(string title, CageItemSlot slot, int playerCoins)
+        {
+            GUILayout.BeginVertical(_boxStyle);
+            GUILayout.Label(title, _headerStyle);
+            GUILayout.Space(6);
+
+            var catalog = cageShopManager.Catalog;
+            for (int i = 0; i < catalog.Count; i++)
+            {
+                var item = catalog[i];
+                if (item.Slot != slot) continue;
+
+                bool owned = cageShopManager.IsOwned(item.Id);
+                bool equipped = cageShopManager.IsEquipped(item);
+
+                string label;
+                bool interactable = true;
+                if (equipped)
+                {
+                    label = $"[設置中] {item.DisplayName}";
+                    interactable = false;
+                }
+                else if (owned)
+                {
+                    label = $"設置する: {item.DisplayName}";
+                }
+                else
+                {
+                    label = $"{item.DisplayName} ({item.Price:N0}枚)";
+                    interactable = playerCoins >= item.Price;
+                }
+
+                GUI.enabled = interactable;
+                if (GUILayout.Button(label, _buttonStyle, GUILayout.Height(46)))
+                {
+                    cageShopManager.TryPurchaseOrEquip(item);
+                }
+                GUI.enabled = true;
+                GUILayout.Space(4);
+            }
+
+            GUILayout.EndVertical();
         }
     }
 }

@@ -202,6 +202,7 @@ namespace HamsterPusher.Editor
             var cabinetLightController = managersRoot.AddComponent<CabinetLightController>();
             var vfxManager = managersRoot.AddComponent<ArcadeVfxManager>();
             var gimmickManager = managersRoot.AddComponent<FieldGimmickManager>();
+            var cageShopManager = managersRoot.AddComponent<CageShopManager>();
             var debugHud = managersRoot.AddComponent<PrototypeDebugHud>();
 
             var coinContainer = new GameObject("CoinPoolContainer");
@@ -247,9 +248,19 @@ namespace HamsterPusher.Editor
             // Royal Arch Live Stage for Hamunigiri (returns marquee LED renderers for CabinetLightController)
             var marqueeLedList = new List<MeshRenderer>(16);
             var sideLedList = new List<MeshRenderer>(16);
+            var sideCoverRendererList = new List<MeshRenderer>(4);
             var hamsterStage = BuildArcadeLiveStage(
                 machineRoot.transform,
                 matHamsterStage, matBrassTrim, matChrome, matLedWarm, pmStage, marqueeLedList);
+
+            // Cage Shop Decor Anchors (on top of the left & right arcade side decks so purchased items stay clearly visible)
+            var leftDecorAnchor = new GameObject("CageDecorAnchor_Left");
+            leftDecorAnchor.transform.SetParent(machineRoot.transform);
+            leftDecorAnchor.transform.position = new Vector3(-2.58f, 0.51f, -0.55f);
+
+            var rightDecorAnchor = new GameObject("CageDecorAnchor_Right");
+            rightDecorAnchor.transform.SetParent(machineRoot.transform);
+            rightDecorAnchor.transform.position = new Vector3(2.58f, 0.51f, -0.55f);
 
             // Cabinet Accent Point Lights (warm field gleam + hamster stage spotlight) + OnAwake ReflectionProbe for metallic coins
             CreateCabinetAccentLight("FieldWarmLight", machineRoot.transform, new Vector3(0f, 3.2f, -0.4f), new Color(1.0f, 0.92f, 0.76f), intensity: 4.5f, range: 9.0f);
@@ -273,8 +284,8 @@ namespace HamsterPusher.Editor
             var discoLightR = CreateDiscoLight("JpcDiscoLight_R", machineRoot.transform, new Vector3(1.4f, 4.4f, 2.7f), new Color(0.2f, 0.9f, 1f));
 
             // Stepped Arcade Side Cabinets + Covered Side-Out Loss Slits (no exposed holes, no blocking pins)
-            BuildArcadeSideWall(machineRoot.transform, isLeft: true, matWall, matBrassTrim, matLedWarm, pmStage, sideLedList);
-            BuildArcadeSideWall(machineRoot.transform, isLeft: false, matWall, matBrassTrim, matLedWarm, pmStage, sideLedList);
+            BuildArcadeSideWall(machineRoot.transform, isLeft: true, matWall, matBrassTrim, matLedWarm, pmStage, sideLedList, sideCoverRendererList);
+            BuildArcadeSideWall(machineRoot.transform, isLeft: false, matWall, matBrassTrim, matLedWarm, pmStage, sideLedList, sideCoverRendererList);
 
             // Twin Arcade LED Chucker Gates (Physical walls + inner-only trigger so only coins falling INSIDE the pocket count)
             var chuckerGateL = CreateDropChucker(
@@ -373,6 +384,16 @@ namespace HamsterPusher.Editor
             SetField(saveDataManager, "sessionState", sessionState);
             SetField(saveDataManager, "audioManager", audioManager);
             SetField(saveDataManager, "visualSettingsManager", visualSettingsManager);
+            SetField(saveDataManager, "cageShopManager", cageShopManager);
+
+            SetField(cageShopManager, "sessionState", sessionState);
+            SetField(cageShopManager, "saveDataManager", saveDataManager);
+            SetField(cageShopManager, "audioManager", audioManager);
+            SetField(cageShopManager, "vfxManager", vfxManager);
+            SetField(cageShopManager, "leftDecorAnchor", leftDecorAnchor.transform);
+            SetField(cageShopManager, "rightDecorAnchor", rightDecorAnchor.transform);
+            SetField(cageShopManager, "stagePlatformRenderer", hamsterStage.GetComponent<MeshRenderer>());
+            SetObjectArrayField(cageShopManager, "sideCoverRenderers", sideCoverRendererList.ToArray());
 
             matCoinNormal = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/Mat_CoinNormal.mat");
             matCoinHigh = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/Mat_CoinHighValue.mat");
@@ -438,6 +459,7 @@ namespace HamsterPusher.Editor
             SetField(debugHud, "audioManager", audioManager);
             SetField(debugHud, "visualSettingsManager", visualSettingsManager);
             SetField(debugHud, "gimmickManager", gimmickManager);
+            SetField(debugHud, "cageShopManager", cageShopManager);
 
             // Unused variable suppression
             _ = hamsterStage;
@@ -690,7 +712,7 @@ namespace HamsterPusher.Editor
 
         private static void BuildArcadeSideWall(
             Transform parent, bool isLeft, Material matWall, Material matGold, Material matLedWarm,
-            PhysicsMaterial pmStage, List<MeshRenderer> sideLedsOut)
+            PhysicsMaterial pmStage, List<MeshRenderer> sideLedsOut, List<MeshRenderer> sideCoversOut)
         {
             float sign = isLeft ? -1f : 1f;
             string tag = isLeft ? "Left" : "Right";
@@ -705,8 +727,9 @@ namespace HamsterPusher.Editor
                 new Vector3(sign * 2.18f, 1.55f, 1.45f), new Vector3(0.05f, 0.08f, 2.40f), matLedWarm);
 
             // Front covered side-deck (LID) over z = -2.55 .. +0.15, elevated at y = 0.34 so y = 0.0..0.30 is an open hidden loss slit!
-            CreateVisualBox($"SideCoverLid_{tag}_Main", parent,
+            var coverMain = CreateVisualBox($"SideCoverLid_{tag}_Main", parent,
                 new Vector3(sign * 2.58f, 0.42f, -1.20f), new Vector3(1.12f, 0.18f, 2.75f), matWall);
+            sideCoversOut?.Add(coverMain.GetComponent<MeshRenderer>());
             CreateVisualBox($"SideCoverLid_{tag}_InnerGoldTrim", parent,
                 new Vector3(sign * 2.04f, 0.44f, -1.20f), new Vector3(0.08f, 0.20f, 2.78f), matGold);
             CreateVisualBox($"SideCoverLid_{tag}_OuterSkirt", parent,

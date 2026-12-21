@@ -55,6 +55,16 @@ namespace HamsterPusher.Core
             return true;
         }
 
+        public bool TrySpendCoins(int cost)
+        {
+            if (cost <= 0) return true;
+            if (PlayerCoins < cost) return false;
+
+            PlayerCoins -= cost;
+            OnStateChanged?.Invoke();
+            return true;
+        }
+
         public void AddWonCoins(int amount)
         {
             if (amount <= 0) return;
