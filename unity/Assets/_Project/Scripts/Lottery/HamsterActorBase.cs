@@ -24,5 +24,15 @@ namespace HamsterPusher.Lottery
         public abstract void SetCostumeLevel(int level);
         public abstract void SetMirrorBallActive(bool active);
         public abstract void SetGoldMode(bool gold);
+
+        /// <summary>
+        /// 動画アクター等で、現在の非ループ演出クリップが再生中かどうか（未実装アクターは false）。
+        /// </summary>
+        public virtual bool IsPlayingOneShotClip => false;
+
+        /// <summary>
+        /// 現在の非ループ演出クリップが最後まで再生完了したかどうか。
+        /// </summary>
+        public virtual bool HasOneShotClipFinished => true;
     }
 }

@@ -135,7 +135,21 @@ namespace HamsterPusher.Lottery
                     payoutShooter.EnqueuePayout(ticket.PayoutCoins);
                 }
 
-                yield return new WaitForSeconds(poseDuration);
+                // 動画アクターが非ループ決めポーズ動画を再生中の場合は、動画終了（または上限秒数）までしっかり見せる
+                if (hamsterActor != null && hamsterActor.IsPlayingOneShotClip)
+                {
+                    float maxWait = GetMaxVideoPoseWait(ticket.Outcome);
+                    float elapsed = 0f;
+                    while (!hamsterActor.HasOneShotClipFinished && elapsed < maxWait)
+                    {
+                        elapsed += Time.deltaTime;
+                        yield return null;
+                    }
+                }
+                else
+                {
+                    yield return new WaitForSeconds(poseDuration);
+                }
             }
 
             // クールダウン
@@ -168,12 +182,23 @@ namespace HamsterPusher.Lottery
 
         private float GetPoseDuration(DanceOutcomeType outcome)
         {
-            if (config == null) return 1.0f;
+            if (config == null) return 1.8f;
             return outcome switch
             {
                 DanceOutcomeType.Miss => config.missPoseDuration,
                 DanceOutcomeType.BigWin or DanceOutcomeType.JpcTrigger => config.bigPoseDuration,
                 _ => config.winPoseDuration
+            };
+        }
+
+        private float GetMaxVideoPoseWait(DanceOutcomeType outcome)
+        {
+            if (config == null) return 8.0f;
+            return outcome switch
+            {
+                DanceOutcomeType.Miss => config.missVideoMaxWait > 0.5f ? config.missVideoMaxWait : 4.2f,
+                DanceOutcomeType.BigWin or DanceOutcomeType.JpcTrigger => config.bigVideoMaxWait > 0.5f ? config.bigVideoMaxWait : 10.5f,
+                _ => config.mediumVideoMaxWait > 0.5f ? config.mediumVideoMaxWait : 6.5f
             };
         }
 

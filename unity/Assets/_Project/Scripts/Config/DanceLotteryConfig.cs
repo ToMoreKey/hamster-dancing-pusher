@@ -21,13 +21,19 @@ namespace HamsterPusher.Config
         [Min(0)] public int jpcPlaceholderCoins = 50;
 
         [Header("Timing (Seconds)")]
-        [Min(0.3f)] public float missDanceDuration = 0.9f;
-        [Min(0.3f)] public float winDanceDuration = 1.6f;
-        [Min(0.3f)] public float bigDanceDuration = 2.1f;
-        [Min(0.3f)] public float missPoseDuration = 0.65f;
-        [Min(0.3f)] public float winPoseDuration = 1.25f;
-        [Min(0.3f)] public float bigPoseDuration = 1.85f;
+        [Min(0.3f)] public float missDanceDuration = 1.8f;
+        [Min(0.3f)] public float winDanceDuration = 2.6f;
+        [Min(0.3f)] public float bigDanceDuration = 3.2f;
+        [Min(0.3f)] public float missPoseDuration = 1.6f;
+        [Min(0.3f)] public float winPoseDuration = 2.4f;
+        [Min(0.3f)] public float bigPoseDuration = 3.2f;
         [Min(0.1f)] public float betweenLotteryDelay = 0.35f;
+
+        [Header("Video Pose Max Wait Cap (Seconds)")]
+        [Tooltip("動画再生完了を待つ際の最大待機上限（ハズレ／中当たり／大当たり）")]
+        [Min(1f)] public float missVideoMaxWait = 4.2f;
+        [Min(1f)] public float mediumVideoMaxWait = 6.5f;
+        [Min(1f)] public float bigVideoMaxWait = 10.5f;
 
         public LotteryTicket RollTicket()
         {

@@ -59,6 +59,11 @@ namespace HamsterPusher.Lottery
         private bool _playingVideo;
         private bool _goldMode;
         private VideoClip _requestedClip;
+        private bool _isOneShot;
+        private bool _oneShotFinished = true;
+
+        public override bool IsPlayingOneShotClip => _playingVideo && _isOneShot && !_oneShotFinished;
+        public override bool HasOneShotClipFinished => !_playingVideo || !_isOneShot || _oneShotFinished;
 
         private void Awake()
         {
@@ -80,6 +85,7 @@ namespace HamsterPusher.Lottery
             if (videoPlayer != null)
             {
                 videoPlayer.prepareCompleted -= OnVideoPrepared;
+                videoPlayer.loopPointReached -= OnVideoLoopPointReached;
                 videoPlayer.Stop();
                 videoPlayer.targetTexture = null;
             }
@@ -120,6 +126,8 @@ namespace HamsterPusher.Lottery
             videoPlayer.skipOnDrop = true;
             videoPlayer.prepareCompleted -= OnVideoPrepared;
             videoPlayer.prepareCompleted += OnVideoPrepared;
+            videoPlayer.loopPointReached -= OnVideoLoopPointReached;
+            videoPlayer.loopPointReached += OnVideoLoopPointReached;
 
             if (screenRenderer != null)
             {
@@ -142,12 +150,16 @@ namespace HamsterPusher.Lottery
             if (clip != null && videoPlayer != null)
             {
                 _playingVideo = true;
+                bool loop = ShouldLoop(newState);
+                _isOneShot = !loop;
+                _oneShotFinished = false;
+
                 if (fallbackVisualRoot != null) fallbackVisualRoot.gameObject.SetActive(false);
 
                 SetScreenTexture(_rt, screenVideoTint);
-                videoPlayer.isLooping = ShouldLoop(newState);
+                videoPlayer.isLooping = loop;
 
-                if (_requestedClip != clip || (!videoPlayer.isPlaying && !videoPlayer.isPrepared))
+                if (_requestedClip != clip || _isOneShot || (!videoPlayer.isPlaying && !videoPlayer.isPrepared))
                 {
                     _requestedClip = clip;
                     videoPlayer.Stop();
@@ -158,6 +170,8 @@ namespace HamsterPusher.Lottery
             else
             {
                 _playingVideo = false;
+                _isOneShot = false;
+                _oneShotFinished = true;
                 _requestedClip = null;
                 if (videoPlayer != null && videoPlayer.isPlaying)
                 {
@@ -200,6 +214,15 @@ namespace HamsterPusher.Lottery
 
             source.time = 0d;
             source.Play();
+        }
+
+        private void OnVideoLoopPointReached(VideoPlayer source)
+        {
+            if (!_playingVideo || source == null) return;
+            if (_isOneShot && source.clip == _requestedClip)
+            {
+                _oneShotFinished = true;
+            }
         }
 
         private VideoClip GetClipForState(HamsterActorState state)
