@@ -17,6 +17,7 @@ namespace HamsterPusher.Core
         public int totalDancesCompleted;
         public int totalJpcTriggered;
         public int bestRushStreak;
+        public int collectedBalls;
         public long lastSavedUtcTicks;
         public bool isMuted;
         public bool coinReflectionEnabled = true;
@@ -112,7 +113,8 @@ namespace HamsterPusher.Core
                     data.totalChuckerHits,
                     data.totalDancesCompleted,
                     data.totalJpcTriggered,
-                    data.bestRushStreak);
+                    data.bestRushStreak,
+                    data.collectedBalls);
 
                 if (audioManager != null)
                 {
@@ -147,6 +149,7 @@ namespace HamsterPusher.Core
                     totalDancesCompleted = sessionState.TotalDancesCompleted,
                     totalJpcTriggered = sessionState.TotalJpcTriggered,
                     bestRushStreak = sessionState.BestRushStreak,
+                    collectedBalls = sessionState.CollectedBalls,
                     lastSavedUtcTicks = DateTime.UtcNow.Ticks,
                     isMuted = audioManager != null && audioManager.IsMuted,
                     coinReflectionEnabled = visualSettingsManager == null || visualSettingsManager.CoinReflectionEnabled

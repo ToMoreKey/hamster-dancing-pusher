@@ -26,6 +26,7 @@ namespace HamsterPusher.Core
         public int TotalDancesCompleted { get; private set; }
         public int TotalJpcTriggered { get; private set; }
         public int BestRushStreak { get; private set; }
+        public int CollectedBalls { get; private set; }
 
         public event Action OnStateChanged;
         public event Action<LotteryTicket> OnTicketEnqueued;
@@ -133,6 +134,20 @@ namespace HamsterPusher.Core
             return awarded;
         }
 
+        public int AddCollectedBall(int amount = 1)
+        {
+            if (amount <= 0) return CollectedBalls;
+            CollectedBalls += amount;
+            OnStateChanged?.Invoke();
+            return CollectedBalls;
+        }
+
+        public void ResetCollectedBalls()
+        {
+            CollectedBalls = 0;
+            OnStateChanged?.Invoke();
+        }
+
         public void ApplyLoadedState(
             int coins,
             float progressiveJp,
@@ -141,7 +156,8 @@ namespace HamsterPusher.Core
             int totalChuckerHits,
             int totalDances,
             int totalJpc,
-            int bestRushStreak)
+            int bestRushStreak,
+            int collectedBalls = 0)
         {
             PlayerCoins = Mathf.Max(0, coins);
             ProgressiveJp = Mathf.Max(initialProgressiveJp, progressiveJp);
@@ -151,6 +167,7 @@ namespace HamsterPusher.Core
             TotalDancesCompleted = Mathf.Max(0, totalDances);
             TotalJpcTriggered = Mathf.Max(0, totalJpc);
             BestRushStreak = Mathf.Max(0, bestRushStreak);
+            CollectedBalls = Mathf.Max(0, collectedBalls);
             OnStateChanged?.Invoke();
         }
 
@@ -164,6 +181,7 @@ namespace HamsterPusher.Core
             TotalDancesCompleted = 0;
             TotalJpcTriggered = 0;
             BestRushStreak = 0;
+            CollectedBalls = 0;
             _reserveQueue.Clear();
             OnStateChanged?.Invoke();
         }

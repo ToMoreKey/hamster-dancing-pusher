@@ -20,6 +20,7 @@ namespace HamsterPusher.UI
         [SerializeField] private CoinRecoveryManager recoveryManager;
         [SerializeField] private ProceduralAudioManager audioManager;
         [SerializeField] private VisualSettingsManager visualSettingsManager;
+        [SerializeField] private FieldGimmickManager gimmickManager;
 
         [Header("Display Mode")]
         [SerializeField] private bool showDebugPanelOnStart = false;
@@ -142,8 +143,8 @@ namespace HamsterPusher.UI
 
             float margin = 14f;
             float panelW = Mathf.Clamp(vw * 0.25f, 290f, 340f);
-            float leftH = _showDebugPanel ? 430f : 205f;
-            float rightH = _showDebugPanel ? 470f : 220f;
+            float leftH = _showDebugPanel ? 470f : 255f;
+            float rightH = _showDebugPanel ? 510f : 220f;
 
             _leftPanelRect = new Rect(margin, margin, panelW, leftH);
             _rightPanelRect = new Rect(vw - panelW - margin, margin, panelW, rightH);
@@ -174,8 +175,13 @@ namespace HamsterPusher.UI
             {
                 GUILayout.Label($"JP: {Mathf.FloorToInt(sessionState.ProgressiveJp):N0}  (BEST: {sessionState.BestRushStreak}連)", _labelStyle);
                 GUILayout.Label($"STOCK: {sessionState.LotteryStock} / {sessionState.MaxLotteryStock}", _labelStyle);
-                GUILayout.Space(4);
+                GUILayout.Space(2);
                 DrawReserveSeedRow();
+
+                int reqBalls = gimmickManager != null ? gimmickManager.BallsRequiredForJpc : 7;
+                GUILayout.Space(4);
+                GUILayout.Label($"BALLS (7個でJPC): {sessionState.CollectedBalls} / {reqBalls}", _labelStyle);
+                DrawBallGaugeRow(sessionState.CollectedBalls, reqBalls);
             }
 
             GUILayout.Space(6);
@@ -310,12 +316,38 @@ namespace HamsterPusher.UI
                 GUILayout.EndHorizontal();
 
                 GUILayout.BeginHorizontal();
+                if (GUILayout.Button("Spawn Ball", _buttonStyle, GUILayout.Height(30))) gimmickManager?.TrySpawnBall();
+                if (GUILayout.Button("Spawn Tower", _buttonStyle, GUILayout.Height(30))) gimmickManager?.SpawnCoinTower();
+                GUILayout.EndHorizontal();
+
+                GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Refill +200", _buttonStyle, GUILayout.Height(30))) sessionState?.AddDebugCoins(200);
                 if (GUILayout.Button("Reset Save", _buttonStyle, GUILayout.Height(30))) saveDataManager?.ResetSaveData();
                 GUILayout.EndHorizontal();
             }
 
             GUILayout.EndArea();
+        }
+
+        private void DrawBallGaugeRow(int collected, int required)
+        {
+            GUILayout.BeginHorizontal();
+            Color prevContent = GUI.contentColor;
+            for (int i = 0; i < required; i++)
+            {
+                if (i < collected)
+                {
+                    GUI.contentColor = new Color(1.0f, 0.86f, 0.20f);
+                    GUILayout.Box("◉", _seedBadgeStyle, GUILayout.Width(28), GUILayout.Height(24));
+                }
+                else
+                {
+                    GUI.contentColor = new Color(0.45f, 0.45f, 0.45f, 0.7f);
+                    GUILayout.Box("○", _seedBadgeStyle, GUILayout.Width(28), GUILayout.Height(24));
+                }
+            }
+            GUI.contentColor = prevContent;
+            GUILayout.EndHorizontal();
         }
 
         private void DrawReserveSeedRow()

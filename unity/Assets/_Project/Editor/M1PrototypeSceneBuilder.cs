@@ -54,6 +54,7 @@ namespace HamsterPusher.Editor
             var pmStage = CreateOrUpdatePhysicsMaterial(MaterialDir + "/PM_Stage.physicMaterial", 0.34f, 0.40f, 0.02f);
             var pmPegBounce = CreateOrUpdatePhysicsMaterial(MaterialDir + "/PM_PegBounce.physicMaterial", 0.0f, 0.0f, 0.35f);
             var pmGlassZeroFriction = CreateOrUpdatePhysicsMaterial(MaterialDir + "/PM_GlassZeroFriction.physicMaterial", 0.0f, 0.0f, 0.05f);
+            var pmFieldBall = CreateOrUpdatePhysicsMaterial(MaterialDir + "/PM_FieldBall.physicMaterial", 0.14f, 0.14f, 0.22f);
 
             // 2. Procedural Textures & URP Materials (Arcade Cabinet Iteration 1)
             CabinetArtFactory.GenerateCoinTextures(
@@ -108,6 +109,7 @@ namespace HamsterPusher.Editor
             var matHamsterPink = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterPink.mat", new Color(0.96f, 0.58f, 0.65f), 0.0f, 0.3f);
             var matGold = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterGold.mat", new Color(1.0f, 0.84f, 0.15f), 0.92f, 0.85f);
             var matMirrorBall = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_MirrorBall.mat", new Color(0.85f, 0.95f, 1.0f), 0.95f, 0.95f, emissionColor: new Color(0.75f, 0.90f, 1.0f) * 1.4f);
+            var matFieldBall = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_FieldBall.mat", new Color(0.20f, 0.92f, 0.72f), 0.78f, 0.88f, emissionColor: new Color(0.15f, 0.85f, 0.65f) * 1.35f);
             var texVfxGlow = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureDir + "/Tex_VfxGlow.png");
             var matVfxParticle = CreateOrUpdateParticleMaterial(MaterialDir + "/Mat_VfxParticle.mat", texVfxGlow);
 
@@ -132,6 +134,9 @@ namespace HamsterPusher.Editor
             var jpcConfig = LoadOrCreateAsset<JpcRushConfig>(ConfigDir + "/JpcRushConfig.asset");
             EditorUtility.SetDirty(jpcConfig);
 
+            var gimmickConfig = LoadOrCreateAsset<FieldGimmickConfig>(ConfigDir + "/FieldGimmickConfig.asset");
+            EditorUtility.SetDirty(gimmickConfig);
+
             var postProcessProfile = CreateOrUpdatePostProcessProfile(ConfigDir + "/ArcadePostProcessProfile.asset");
 
             // 4. Procedural Coin Meshes (2/3 size: radius 0.186, height 0.060 for dense arcade feel) & Prefabs
@@ -139,6 +144,7 @@ namespace HamsterPusher.Editor
             var coinVisualMesh = CabinetArtFactory.CreateOrUpdateRimmedCoinMesh(MeshDir + "/CoinMesh_Rim24Seg.asset", radius: 0.186f, height: 0.060f, segments: 24);
             var normalCoinPrefab = CreateCoinPrefab(PrefabDir + "/Coin_Normal.prefab", coinVisualMesh, coinColliderMesh, matCoinNormal, pmCoin, 1, false, 1.0f);
             var highCoinPrefab = CreateCoinPrefab(PrefabDir + "/Coin_HighValue.prefab", coinVisualMesh, coinColliderMesh, matCoinHigh, pmCoin, 10, true, 1.12f);
+            var fieldBallPrefab = CreateFieldBallPrefab(PrefabDir + "/FieldBall_Orb.prefab", matFieldBall, pmFieldBall);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -195,9 +201,11 @@ namespace HamsterPusher.Editor
             var jpcRushController = managersRoot.AddComponent<JpcRushController>();
             var cabinetLightController = managersRoot.AddComponent<CabinetLightController>();
             var vfxManager = managersRoot.AddComponent<ArcadeVfxManager>();
+            var gimmickManager = managersRoot.AddComponent<FieldGimmickManager>();
             var debugHud = managersRoot.AddComponent<PrototypeDebugHud>();
 
             var coinContainer = new GameObject("CoinPoolContainer");
+            var ballContainer = new GameObject("FieldBallContainer");
 
             // 2-Tier Pusher Machine Root
             var machineRoot = new GameObject("PusherMachine_2Tier");
@@ -285,15 +293,15 @@ namespace HamsterPusher.Editor
                 CoinCollectorZone.CollectorZoneType.PlayerWin, coinPool, sessionState, audioManager);
 
             // SideOut zones hidden right under the left/right side covers (|x| > 2.05) to quietly collect loss coins
-            CreateTriggerZone("Collector_SideOut_Left", machineRoot.transform,
+            var sideOutL = CreateTriggerZone("Collector_SideOut_Left", machineRoot.transform,
                 new Vector3(-2.75f, -0.65f, -1.25f), new Vector3(1.35f, 1.8f, 3.2f),
                 CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState, null);
 
-            CreateTriggerZone("Collector_SideOut_Right", machineRoot.transform,
+            var sideOutR = CreateTriggerZone("Collector_SideOut_Right", machineRoot.transform,
                 new Vector3(2.75f, -0.65f, -1.25f), new Vector3(1.35f, 1.8f, 3.2f),
                 CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState, null);
 
-            CreateTriggerZone("Collector_SafetyFloor", machineRoot.transform,
+            var safetyFloor = CreateTriggerZone("Collector_SafetyFloor", machineRoot.transform,
                 new Vector3(0f, -4.0f, 0f), new Vector3(20f, 0.8f, 20f),
                 CoinCollectorZone.CollectorZoneType.SideOut, coinPool, sessionState, null);
 
@@ -316,6 +324,7 @@ namespace HamsterPusher.Editor
             coinConfig = AssetDatabase.LoadAssetAtPath<CoinPhysicsConfig>(ConfigDir + "/CoinPhysicsConfig.asset");
             danceConfig = AssetDatabase.LoadAssetAtPath<DanceLotteryConfig>(ConfigDir + "/DanceLotteryConfig.asset");
             jpcConfig = AssetDatabase.LoadAssetAtPath<JpcRushConfig>(ConfigDir + "/JpcRushConfig.asset");
+            gimmickConfig = AssetDatabase.LoadAssetAtPath<FieldGimmickConfig>(ConfigDir + "/FieldGimmickConfig.asset");
             postProcessProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ConfigDir + "/ArcadePostProcessProfile.asset");
             matVfxParticle = AssetDatabase.LoadAssetAtPath<Material>(MaterialDir + "/Mat_VfxParticle.mat");
             globalVolume.sharedProfile = postProcessProfile;
@@ -325,8 +334,10 @@ namespace HamsterPusher.Editor
             BuildArcadeVfxSystems(machineRoot.transform, vfxManager, matVfxParticle);
             var normalCoinGo = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/Coin_Normal.prefab");
             var highCoinGo = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/Coin_HighValue.prefab");
+            var fieldBallGo = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabDir + "/FieldBall_Orb.prefab");
             normalCoinPrefab = normalCoinGo != null ? normalCoinGo.GetComponent<CoinEntity>() : null;
             highCoinPrefab = highCoinGo != null ? highCoinGo.GetComponent<CoinEntity>() : null;
+            fieldBallPrefab = fieldBallGo != null ? fieldBallGo.GetComponent<FieldBallEntity>() : null;
 
             if (!usingCustomHamster)
             {
@@ -377,6 +388,20 @@ namespace HamsterPusher.Editor
             SetField(chuckerGateR, "lotteryConfig", danceConfig);
             SetField(chuckerGateR, "vfxManager", vfxManager);
             SetField(winZone, "vfxManager", vfxManager);
+            SetField(winZone, "gimmickManager", gimmickManager);
+            SetField(sideOutL, "gimmickManager", gimmickManager);
+            SetField(sideOutR, "gimmickManager", gimmickManager);
+            SetField(safetyFloor, "gimmickManager", gimmickManager);
+
+            SetField(gimmickManager, "config", gimmickConfig);
+            SetField(gimmickManager, "ballPrefab", fieldBallPrefab);
+            SetField(gimmickManager, "ballContainer", ballContainer.transform);
+            SetField(gimmickManager, "coinPool", coinPool);
+            SetField(gimmickManager, "sessionState", sessionState);
+            SetField(gimmickManager, "lotteryController", lotteryController);
+            SetField(gimmickManager, "jpcRushController", jpcRushController);
+            SetField(gimmickManager, "audioManager", audioManager);
+            SetField(gimmickManager, "vfxManager", vfxManager);
 
             SetField(lotteryController, "config", danceConfig);
             SetField(lotteryController, "sessionState", sessionState);
@@ -385,6 +410,7 @@ namespace HamsterPusher.Editor
             SetField(lotteryController, "jpcRushController", jpcRushController);
             SetField(lotteryController, "audioManager", audioManager);
             SetField(lotteryController, "vfxManager", vfxManager);
+            SetField(lotteryController, "gimmickManager", gimmickManager);
 
             SetField(jpcRushController, "config", jpcConfig);
             SetField(jpcRushController, "sessionState", sessionState);
@@ -411,6 +437,7 @@ namespace HamsterPusher.Editor
             SetField(debugHud, "recoveryManager", recoveryManager);
             SetField(debugHud, "audioManager", audioManager);
             SetField(debugHud, "visualSettingsManager", visualSettingsManager);
+            SetField(debugHud, "gimmickManager", gimmickManager);
 
             // Unused variable suppression
             _ = hamsterStage;
@@ -1207,6 +1234,38 @@ namespace HamsterPusher.Editor
             var prefabGo = PrefabUtility.SaveAsPrefabAsset(temp, path);
             Object.DestroyImmediate(temp);
             return prefabGo.GetComponent<CoinEntity>();
+        }
+
+        private static FieldBallEntity CreateFieldBallPrefab(string path, Material mat, PhysicsMaterial physMat)
+        {
+            // Diameter 0.48 (larger than side slit height 0.30 so it naturally stays on table & never gets lost on sides)
+            var temp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            temp.name = Path.GetFileNameWithoutExtension(path);
+            temp.layer = LayerCoin;
+            temp.transform.localScale = Vector3.one * 0.48f;
+
+            var mr = temp.GetComponent<MeshRenderer>();
+            if (mr != null)
+            {
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                mr.receiveShadows = true;
+            }
+
+            var sc = temp.GetComponent<SphereCollider>();
+            if (sc != null) sc.sharedMaterial = physMat;
+
+            var rb = temp.AddComponent<Rigidbody>();
+            rb.mass = 3.5f;
+            rb.linearDamping = 0.04f;
+            rb.angularDamping = 0.12f;
+            rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+
+            temp.AddComponent<FieldBallEntity>();
+
+            var prefabGo = PrefabUtility.SaveAsPrefabAsset(temp, path);
+            Object.DestroyImmediate(temp);
+            return prefabGo.GetComponent<FieldBallEntity>();
         }
 
         private static GameObject CreateBox(

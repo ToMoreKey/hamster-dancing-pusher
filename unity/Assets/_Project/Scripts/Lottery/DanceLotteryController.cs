@@ -26,6 +26,7 @@ namespace HamsterPusher.Lottery
         [SerializeField] private JpcRushController jpcRushController;
         [SerializeField] private ProceduralAudioManager audioManager;
         [SerializeField] private ArcadeVfxManager vfxManager;
+        [SerializeField] private FieldGimmickManager gimmickManager;
 
         public LotteryPhase CurrentPhase { get; private set; } = LotteryPhase.Idle;
         public LotteryTicket? CurrentTicket { get; private set; }
@@ -113,6 +114,7 @@ namespace HamsterPusher.Lottery
             }
 
             PlayOutcomeSfx(ticket.Outcome);
+            gimmickManager?.OnDanceOutcomeRevealed(ticket.Outcome);
 
             if (ticket.Outcome == DanceOutcomeType.JpcTrigger && jpcRushController != null)
             {
