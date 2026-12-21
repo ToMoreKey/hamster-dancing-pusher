@@ -22,6 +22,7 @@ namespace HamsterPusher.UI
         [SerializeField] private VisualSettingsManager visualSettingsManager;
         [SerializeField] private FieldGimmickManager gimmickManager;
         [SerializeField] private CageShopManager cageShopManager;
+        [SerializeField] private TitleScreenController titleScreenController;
 
         [Header("Display Mode")]
         [SerializeField] private bool showDebugPanelOnStart = false;
@@ -146,6 +147,7 @@ namespace HamsterPusher.UI
 
         private void OnGUI()
         {
+            if (TitleScreenController.IsTitleScreenOpen) return;
             EnsureStyles();
 
             // 仮想高さ 720px 基準で均一スケーリング + Screen.safeArea 対応（ノッチ・パンチホール・下部バー回避）
@@ -298,6 +300,17 @@ namespace HamsterPusher.UI
             if (GUILayout.Button(_showDebugPanel ? "DEBUG ▲" : "DEBUG ▼", _buttonStyle, GUILayout.Height(28)))
             {
                 _showDebugPanel = !_showDebugPanel;
+            }
+            if (titleScreenController != null)
+            {
+                bool canReturn = jpcRushController == null || !jpcRushController.IsRushActive;
+                GUI.enabled = canReturn;
+                if (GUILayout.Button("TITLE", _buttonStyle, GUILayout.Width(58), GUILayout.Height(28)))
+                {
+                    _showShopModal = false;
+                    titleScreenController.ReturnToTitle();
+                }
+                GUI.enabled = true;
             }
             GUILayout.EndHorizontal();
 

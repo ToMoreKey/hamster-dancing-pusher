@@ -25,6 +25,7 @@ namespace HamsterPusher.Editor
         private const string MeshDir = RootPath + "/Meshes";
         private const string PrefabDir = RootPath + "/Prefabs";
         private const string CustomHamsterPrefabPath = PrefabDir + "/Hamster_Custom.prefab";
+        private const string TitleLogoPath = RootPath + "/Art/Sprites/UI/title_logo.png";
         private const string SceneDir = RootPath + "/Scenes";
         private const string ScenePath = SceneDir + "/M1_PhysicsPrototype.unity";
 
@@ -203,6 +204,7 @@ namespace HamsterPusher.Editor
             var vfxManager = managersRoot.AddComponent<ArcadeVfxManager>();
             var gimmickManager = managersRoot.AddComponent<FieldGimmickManager>();
             var cageShopManager = managersRoot.AddComponent<CageShopManager>();
+            var titleScreenController = managersRoot.AddComponent<TitleScreenController>();
             var debugHud = managersRoot.AddComponent<PrototypeDebugHud>();
 
             var coinContainer = new GameObject("CoinPoolContainer");
@@ -460,6 +462,18 @@ namespace HamsterPusher.Editor
             SetField(debugHud, "visualSettingsManager", visualSettingsManager);
             SetField(debugHud, "gimmickManager", gimmickManager);
             SetField(debugHud, "cageShopManager", cageShopManager);
+            SetField(debugHud, "titleScreenController", titleScreenController);
+
+            var titleLogoTex = AssetDatabase.LoadAssetAtPath<Texture2D>(TitleLogoPath);
+            SetField(titleScreenController, "sessionState", sessionState);
+            SetField(titleScreenController, "audioManager", audioManager);
+            SetField(titleScreenController, "saveDataManager", saveDataManager);
+            SetField(titleScreenController, "jpcRushController", jpcRushController);
+            SetField(titleScreenController, "mainCamera", cam);
+            if (titleLogoTex != null)
+            {
+                SetField(titleScreenController, "titleLogoTexture", titleLogoTex);
+            }
 
             // Unused variable suppression
             _ = hamsterStage;

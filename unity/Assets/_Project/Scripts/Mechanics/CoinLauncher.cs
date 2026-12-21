@@ -43,6 +43,9 @@ namespace HamsterPusher.Mechanics
             float t = 0.5f + 0.5f * Mathf.Sin(_swingTime);
             SetNozzleX(Mathf.Lerp(minX, maxX, t));
 
+            // タイトル画面表示中はコイン誤投入をブロック
+            if (TitleScreenController.IsTitleScreenOpen) return;
+
             bool wantsFire = false;
             var pointer = Pointer.current;
 
