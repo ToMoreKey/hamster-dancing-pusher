@@ -51,6 +51,10 @@ namespace HamsterPusher.Lottery
 
         private void Awake()
         {
+            if (hamsterActor == null)
+            {
+                hamsterActor = FindFirstObjectByType<HamsterActorBase>();
+            }
             CacheStageDefaults();
             SetDiscoLightsActive(false);
         }

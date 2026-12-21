@@ -33,6 +33,14 @@ namespace HamsterPusher.Lottery
 
         private Coroutine _activeRoutine;
 
+        private void Awake()
+        {
+            if (hamsterActor == null)
+            {
+                hamsterActor = FindFirstObjectByType<HamsterActorBase>();
+            }
+        }
+
         private void Update()
         {
             if (CurrentPhase != LotteryPhase.Idle || sessionState == null) return;
