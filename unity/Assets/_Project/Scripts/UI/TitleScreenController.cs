@@ -24,8 +24,9 @@ namespace HamsterPusher.UI
         [SerializeField] private JpcRushController jpcRushController;
         [SerializeField] private Camera mainCamera;
 
-        private static readonly Vector3 GalleryCamOffset = new Vector3(-1.05f, -0.82f, 5.9f);
-        private const float GalleryCamPitchOffset = -15.5f;
+        // モニターを画面中央・上寄りに大きく映し、下部スリムドックと一切被らないズーム位置
+        private static readonly Vector3 GalleryCamOffset = new Vector3(0f, -1.65f, 7.55f);
+        private const float GalleryCamPitchOffset = -23.5f;
 
         [Header("Title Visual Assets")]
         [Tooltip("Assets/_Project/Art/Sprites/UI/title_logo.png を配置すると自動でロゴ画像表示に切替")]
@@ -40,8 +41,8 @@ namespace HamsterPusher.UI
         private float _fadeAlpha = 1f;
         private bool _isFadingOut;
         private bool _isGalleryOpen;
-        private Vector2 _galleryScroll;
-        private string _galleryPreviewLabel = "ポーズを選んで上モニターで鑑賞できます♪";
+        private int _selectedGalleryIndex = 0;
+        private string _galleryPreviewLabel = "下のボタンからポーズを選んで鑑賞できます♪";
 
         private Vector3 _defaultCamPos;
         private Quaternion _defaultCamRot;
@@ -179,7 +180,8 @@ namespace HamsterPusher.UI
             CacheCamera();
             _isGalleryOpen = true;
             IsGalleryOpen = true;
-            _galleryPreviewLabel = "ポーズを選んで上モニターで鑑賞できます♪";
+            _selectedGalleryIndex = 0;
+            _galleryPreviewLabel = "通常待機";
             audioManager?.PlayChuckerHit();
         }
 
@@ -610,6 +612,14 @@ namespace HamsterPusher.UI
             if (danceGalleryManager == null) danceGalleryManager = FindFirstObjectByType<DanceGalleryManager>();
             if (visualSettingsManager == null) visualSettingsManager = FindFirstObjectByType<VisualSettingsManager>();
 
+            // Top-left compact title badge
+            if (danceGalleryManager != null)
+            {
+                Rect badgeRect = new Rect(safeLeft, safeTop + 6f, 380f, 38f);
+                GUI.DrawTexture(badgeRect, _recordBadgeTex, ScaleMode.StretchToFill);
+                GUI.Label(badgeRect, $"★ ギャラリー ({danceGalleryManager.UnlockedCount}/{danceGalleryManager.TotalCount})  {_galleryPreviewLabel}", _recordStyle);
+            }
+
             // Top-right controls (Display Mode toggle & Return to Title)
             if (GUI.Button(new Rect(vw - safeRight - 146f, safeTop + 6f, 146f, 40f), "← タイトルへ戻る", _smallBtnStyle))
             {
@@ -632,48 +642,41 @@ namespace HamsterPusher.UI
 
             if (danceGalleryManager == null) return;
 
-            // Left sidebar gallery panel (keeps the entire monitor 100% unobstructed on the right!)
-            float panelW = Mathf.Clamp(vw * 0.30f, 340f, 410f);
-            float panelH = vh - safeTop - safeBottom - 16f;
-            Rect panelRect = new Rect(safeLeft, safeTop + 8f, panelW, panelH);
+            // Slim bottom-center dock (7 horizontal pose buttons, easy to tap with both thumbs, zero overlap with monitor!)
+            float dockW = Mathf.Min(vw - safeLeft - safeRight - 20f, 940f);
+            float dockH = 92f;
+            Rect dockRect = new Rect((vw - dockW) * 0.5f, vh - safeBottom - dockH, dockW, dockH);
 
-            GUI.DrawTexture(panelRect, _logoBoardTex, ScaleMode.StretchToFill);
-
-            Rect inner = new Rect(panelRect.x + 18f, panelRect.y + 16f, panelRect.width - 36f, panelRect.height - 32f);
-            GUILayout.BeginArea(inner);
-
-            GUILayout.Label($"★ ギャラリー ({danceGalleryManager.UnlockedCount}/{danceGalleryManager.TotalCount})", _galleryHeaderStyle);
-            GUILayout.Label(_galleryPreviewLabel, _galleryRowSubStyle);
-            GUILayout.Space(8);
-
-            _galleryScroll = GUILayout.BeginScrollView(_galleryScroll);
+            GUI.DrawTexture(dockRect, _logoBoardTex, ScaleMode.StretchToFill);
 
             var entries = danceGalleryManager.Entries;
-            for (int i = 0; i < entries.Count; i++)
+            string[] shortLabels = { "待機", "ダンス", "小当たり", "中当たり", "大当たり", "ハズレ", "JPC" };
+            int count = entries.Count;
+            float padX = 18f;
+            float gap = 8f;
+            float btnW = (dockW - padX * 2f - gap * (count - 1)) / Mathf.Max(1, count);
+            float btnH = 48f;
+            float btnY = dockRect.y + (dockH - btnH) * 0.5f;
+
+            for (int i = 0; i < count; i++)
             {
                 var entry = entries[i];
                 bool unlocked = danceGalleryManager.IsUnlocked(entry.Id);
+                bool selected = unlocked && _selectedGalleryIndex == i;
+                string shortName = i < shortLabels.Length ? shortLabels[i] : entry.DisplayName;
+                string btnText = unlocked ? (selected ? $"★ {shortName}" : shortName) : "？？？";
 
-                GUILayout.BeginHorizontal();
-                GUILayout.BeginVertical();
-                GUILayout.Label(unlocked ? entry.DisplayName : "？？？ (未解放)", _galleryRowTitleStyle);
-                GUILayout.Label(unlocked ? entry.Description : "プレイして解放しよう！", _galleryRowSubStyle);
-                GUILayout.EndVertical();
-
+                Rect btnRect = new Rect(dockRect.x + padX + i * (btnW + gap), btnY, btnW, btnH);
                 GUI.enabled = unlocked;
-                if (GUILayout.Button(unlocked ? "▶ 再生" : "未解放", unlocked ? _modeActiveBtnStyle : _modeInactiveBtnStyle, GUILayout.Width(86), GUILayout.Height(36)))
+                if (GUI.Button(btnRect, btnText, selected ? _modeActiveBtnStyle : _modeInactiveBtnStyle))
                 {
+                    _selectedGalleryIndex = i;
                     danceGalleryManager.PreviewPose(entry.ActorState);
                     audioManager?.PlayChuckerHit();
-                    _galleryPreviewLabel = $"鑑賞中: {entry.DisplayName}";
+                    _galleryPreviewLabel = entry.DisplayName;
                 }
                 GUI.enabled = true;
-                GUILayout.EndHorizontal();
-                GUILayout.Space(6);
             }
-
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
         }
 
         private void DrawPolkaDots(float vw, float vh, float t)

@@ -291,6 +291,7 @@ namespace HamsterPusher.Lottery
 
         private static bool ShouldLoop(HamsterActorState state)
         {
+            if (TitleScreenController.IsGalleryOpen) return true;
             return state == HamsterActorState.Idle
                 || state == HamsterActorState.Dancing
                 || state == HamsterActorState.PoseJpc;
