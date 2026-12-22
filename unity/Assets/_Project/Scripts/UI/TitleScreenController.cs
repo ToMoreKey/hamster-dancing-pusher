@@ -24,9 +24,8 @@ namespace HamsterPusher.UI
         [SerializeField] private JpcRushController jpcRushController;
         [SerializeField] private Camera mainCamera;
 
-        [Header("Gallery Camera Zoom")]
-        [SerializeField] private Vector3 galleryCameraOffset = new Vector3(0f, -1.05f, 6.2f);
-        [SerializeField] private float galleryCameraPitchOffset = -14f;
+        private static readonly Vector3 GalleryCamOffset = new Vector3(-1.05f, -0.82f, 5.9f);
+        private const float GalleryCamPitchOffset = -15.5f;
 
         [Header("Title Visual Assets")]
         [Tooltip("Assets/_Project/Art/Sprites/UI/title_logo.png を配置すると自動でロゴ画像表示に切替")]
@@ -228,8 +227,8 @@ namespace HamsterPusher.UI
                     {
                         _galleryCamBlend = Mathf.MoveTowards(_galleryCamBlend, target, Time.unscaledDeltaTime * 3.0f);
                         float smooth = Mathf.SmoothStep(0f, 1f, _galleryCamBlend);
-                        Vector3 zPos = _defaultCamPos + galleryCameraOffset;
-                        Quaternion zRot = _defaultCamRot * Quaternion.Euler(galleryCameraPitchOffset, 0f, 0f);
+                        Vector3 zPos = _defaultCamPos + GalleryCamOffset;
+                        Quaternion zRot = _defaultCamRot * Quaternion.Euler(GalleryCamPitchOffset, 0f, 0f);
                         mainCamera.transform.position = Vector3.Lerp(_defaultCamPos, zPos, smooth);
                         mainCamera.transform.rotation = Quaternion.Slerp(_defaultCamRot, zRot, smooth);
                     }
@@ -467,7 +466,8 @@ namespace HamsterPusher.UI
 
             if (_isGalleryOpen)
             {
-                DrawTitleGalleryOverlay(vw, vh, safeTop, safeRight, safeBottom);
+                float safeLeft = Mathf.Max(18f, safe.xMin / uiScale + 10f);
+                DrawTitleGalleryOverlay(vw, vh, safeLeft, safeTop, safeRight, safeBottom);
                 GUI.color = prevColor;
                 GUI.matrix = prevMatrix;
                 return;
@@ -605,12 +605,12 @@ namespace HamsterPusher.UI
             GUI.matrix = prevMatrix;
         }
 
-        private void DrawTitleGalleryOverlay(float vw, float vh, float safeTop, float safeRight, float safeBottom)
+        private void DrawTitleGalleryOverlay(float vw, float vh, float safeLeft, float safeTop, float safeRight, float safeBottom)
         {
             if (danceGalleryManager == null) danceGalleryManager = FindFirstObjectByType<DanceGalleryManager>();
             if (visualSettingsManager == null) visualSettingsManager = FindFirstObjectByType<VisualSettingsManager>();
 
-            // Top-right return button (always visible above monitor)
+            // Top-right controls (Display Mode toggle & Return to Title)
             if (GUI.Button(new Rect(vw - safeRight - 146f, safeTop + 6f, 146f, 40f), "← タイトルへ戻る", _smallBtnStyle))
             {
                 CloseGallery();
@@ -632,22 +632,20 @@ namespace HamsterPusher.UI
 
             if (danceGalleryManager == null) return;
 
-            // Bottom cute cream panel (keeps top monitor completely clear for watching!)
-            float panelW = Mathf.Min(vw - 80f, 820f);
-            float panelH = Mathf.Min(vh * 0.44f, 300f);
-            Rect panelRect = new Rect((vw - panelW) * 0.5f, vh - safeBottom - panelH, panelW, panelH);
+            // Left sidebar gallery panel (keeps the entire monitor 100% unobstructed on the right!)
+            float panelW = Mathf.Clamp(vw * 0.30f, 340f, 410f);
+            float panelH = vh - safeTop - safeBottom - 16f;
+            Rect panelRect = new Rect(safeLeft, safeTop + 8f, panelW, panelH);
 
             GUI.DrawTexture(panelRect, _logoBoardTex, ScaleMode.StretchToFill);
 
-            Rect inner = new Rect(panelRect.x + 22f, panelRect.y + 14f, panelRect.width - 44f, panelRect.height - 28f);
+            Rect inner = new Rect(panelRect.x + 18f, panelRect.y + 16f, panelRect.width - 36f, panelRect.height - 32f);
             GUILayout.BeginArea(inner);
 
-            GUILayout.BeginHorizontal();
-            GUILayout.Label($"★ ハムスターギャラリー ({danceGalleryManager.UnlockedCount} / {danceGalleryManager.TotalCount})", _galleryHeaderStyle);
+            GUILayout.Label($"★ ギャラリー ({danceGalleryManager.UnlockedCount}/{danceGalleryManager.TotalCount})", _galleryHeaderStyle);
             GUILayout.Label(_galleryPreviewLabel, _galleryRowSubStyle);
-            GUILayout.EndHorizontal();
+            GUILayout.Space(8);
 
-            GUILayout.Space(6);
             _galleryScroll = GUILayout.BeginScrollView(_galleryScroll);
 
             var entries = danceGalleryManager.Entries;
@@ -659,11 +657,11 @@ namespace HamsterPusher.UI
                 GUILayout.BeginHorizontal();
                 GUILayout.BeginVertical();
                 GUILayout.Label(unlocked ? entry.DisplayName : "？？？ (未解放)", _galleryRowTitleStyle);
-                GUILayout.Label(unlocked ? entry.Description : "ゲームを遊んでポーズを解放しよう！", _galleryRowSubStyle);
+                GUILayout.Label(unlocked ? entry.Description : "プレイして解放しよう！", _galleryRowSubStyle);
                 GUILayout.EndVertical();
 
                 GUI.enabled = unlocked;
-                if (GUILayout.Button(unlocked ? "▶ 鑑賞する" : "未解放", unlocked ? _modeActiveBtnStyle : _modeInactiveBtnStyle, GUILayout.Width(132), GUILayout.Height(36)))
+                if (GUILayout.Button(unlocked ? "▶ 再生" : "未解放", unlocked ? _modeActiveBtnStyle : _modeInactiveBtnStyle, GUILayout.Width(86), GUILayout.Height(36)))
                 {
                     danceGalleryManager.PreviewPose(entry.ActorState);
                     audioManager?.PlayChuckerHit();
@@ -671,7 +669,7 @@ namespace HamsterPusher.UI
                 }
                 GUI.enabled = true;
                 GUILayout.EndHorizontal();
-                GUILayout.Space(4);
+                GUILayout.Space(6);
             }
 
             GUILayout.EndScrollView();
