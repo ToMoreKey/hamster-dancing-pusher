@@ -196,6 +196,7 @@ namespace HamsterPusher.Lottery
                         RushSubline = "ハムスターが跳ね起きてラッシュ継続！";
                         audioManager?.PlayRevival();
                         vfxManager?.PlayStageBurst(50);
+                        GameplayJuiceManager.Instance?.ShowBanner("★ おかわり復活！！ ★", "奇跡のラッシュ継続！！", BannerTheme.Revival, 2.3f);
 
                         if (hamsterActor != null)
                         {
@@ -252,6 +253,7 @@ namespace HamsterPusher.Lottery
             RushSubline = BuildProgressSubline(jpTarget);
             audioManager?.PlayRushContinue();
             vfxManager?.PlayStageBurst(28);
+            GameplayJuiceManager.Instance?.ShowBanner($"★ {CurrentStreak}連継続！ +{roundPayout}枚！ ★", BuildProgressSubline(jpTarget), BannerTheme.Big, 2.0f);
 
             if (hamsterActor != null)
             {
@@ -273,6 +275,7 @@ namespace HamsterPusher.Lottery
                 RushSubline = $"{CurrentStreak}連達成ボーナス！さらにラッシュ継続！";
                 audioManager?.PlayJpFanfare();
                 vfxManager?.PlayStageBurst(80);
+                GameplayJuiceManager.Instance?.ShowBanner($"★★ PROGRESSIVE JP +{jpAmount:N0}枚！！ ★★", $"{CurrentStreak}連達成！おめでとう！！", BannerTheme.Jpc, 3.6f);
 
                 EnqueueJpPayout(jpAmount);
 

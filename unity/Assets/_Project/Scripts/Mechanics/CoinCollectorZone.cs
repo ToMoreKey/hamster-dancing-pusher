@@ -53,6 +53,7 @@ namespace HamsterPusher.Mechanics
                 sessionState.AddWonCoins(coin.Value);
                 audioManager?.PlayCoinWin();
                 vfxManager?.PlayWinCoinSparkle(coin.transform.position);
+                GameplayJuiceManager.Instance?.NotifyCoinWon(coin.transform.position, coin.Value);
             }
 
             if (coinPool != null)

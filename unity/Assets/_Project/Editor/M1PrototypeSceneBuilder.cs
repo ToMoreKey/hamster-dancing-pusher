@@ -205,6 +205,9 @@ namespace HamsterPusher.Editor
             var gimmickManager = managersRoot.AddComponent<FieldGimmickManager>();
             var cageShopManager = managersRoot.AddComponent<CageShopManager>();
             var titleScreenController = managersRoot.AddComponent<TitleScreenController>();
+            var juiceManager = managersRoot.AddComponent<GameplayJuiceManager>();
+            var missionManager = managersRoot.AddComponent<MissionManager>();
+            var danceGalleryManager = managersRoot.AddComponent<DanceGalleryManager>();
             var debugHud = managersRoot.AddComponent<PrototypeDebugHud>();
 
             var coinContainer = new GameObject("CoinPoolContainer");
@@ -463,6 +466,21 @@ namespace HamsterPusher.Editor
             SetField(debugHud, "gimmickManager", gimmickManager);
             SetField(debugHud, "cageShopManager", cageShopManager);
             SetField(debugHud, "titleScreenController", titleScreenController);
+            SetField(debugHud, "missionManager", missionManager);
+            SetField(debugHud, "danceGalleryManager", danceGalleryManager);
+            SetField(debugHud, "juiceManager", juiceManager);
+
+            SetField(juiceManager, "targetCamera", cam);
+
+            SetField(missionManager, "sessionState", sessionState);
+            SetField(missionManager, "saveDataManager", saveDataManager);
+            SetField(missionManager, "audioManager", audioManager);
+
+            SetField(danceGalleryManager, "lotteryController", lotteryController);
+            SetField(danceGalleryManager, "saveDataManager", saveDataManager);
+
+            SetField(saveDataManager, "missionManager", missionManager);
+            SetField(saveDataManager, "danceGalleryManager", danceGalleryManager);
 
             var titleLogoTex = AssetDatabase.LoadAssetAtPath<Texture2D>(TitleLogoPath);
             var leftHamsterTex = AssetDatabase.LoadAssetAtPath<Texture2D>(RootPath + "/Art/Sprites/Hamster/hamster_dance.png");

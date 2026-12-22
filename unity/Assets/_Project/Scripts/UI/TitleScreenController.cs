@@ -392,13 +392,20 @@ namespace HamsterPusher.UI
                 DrawCuteLogoBanner(logoRect);
             }
 
-            // 4. Top-right cute SE button
+            // 4. Top-right cute SE & BGM buttons
             if (audioManager != null)
             {
                 string seLabel = audioManager.IsMuted ? "♪ SE: OFF" : "♪ SE: ON";
-                if (GUI.Button(new Rect(vw - safeRight - 110f, safeTop + 6f, 110f, 38f), seLabel, _smallBtnStyle))
+                if (GUI.Button(new Rect(vw - safeRight - 108f, safeTop + 6f, 108f, 38f), seLabel, _smallBtnStyle))
                 {
                     audioManager.ToggleMute();
+                    saveDataManager?.Save();
+                }
+
+                string bgmLabel = audioManager.IsBgmMuted ? "♫ BGM: OFF" : "♫ BGM: ON";
+                if (GUI.Button(new Rect(vw - safeRight - 226f, safeTop + 6f, 112f, 38f), bgmLabel, _smallBtnStyle))
+                {
+                    audioManager.ToggleBgmMute();
                     saveDataManager?.Save();
                 }
             }

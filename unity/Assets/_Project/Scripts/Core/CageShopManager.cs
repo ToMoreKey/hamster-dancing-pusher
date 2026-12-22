@@ -18,13 +18,15 @@ namespace HamsterPusher.Core
         public readonly string DisplayName;
         public readonly CageItemSlot Slot;
         public readonly int Price;
+        public readonly string BonusText;
 
-        public CageShopItem(string id, string displayName, CageItemSlot slot, int price)
+        public CageShopItem(string id, string displayName, CageItemSlot slot, int price, string bonusText = "")
         {
             Id = id;
             DisplayName = displayName;
             Slot = slot;
             Price = price;
+            BonusText = bonusText;
         }
     }
 
@@ -52,23 +54,23 @@ namespace HamsterPusher.Core
 
         private static readonly CageShopItem[] CatalogItems =
         {
-            // Left Decor Slot
-            new CageShopItem(DefaultLeftId, "なし", CageItemSlot.LeftDecor, 0),
-            new CageShopItem("left_sunflower", "ひまわり鉢植え", CageItemSlot.LeftDecor, 300),
-            new CageShopItem("left_wheel_wood", "木製回し車", CageItemSlot.LeftDecor, 800),
-            new CageShopItem("left_wheel_gold", "黄金回し車", CageItemSlot.LeftDecor, 2500),
+            // Left Decor Slot (Ball Spawn Speed Bonus)
+            new CageShopItem(DefaultLeftId, "なし", CageItemSlot.LeftDecor, 0, "効果なし"),
+            new CageShopItem("left_sunflower", "ひまわり鉢植え", CageItemSlot.LeftDecor, 300, "ボール出現 +10%"),
+            new CageShopItem("left_wheel_wood", "木製回し車", CageItemSlot.LeftDecor, 800, "ボール出現 +25%"),
+            new CageShopItem("left_wheel_gold", "黄金回し車", CageItemSlot.LeftDecor, 2500, "ボール出現 +50%"),
 
-            // Right Decor Slot
-            new CageShopItem(DefaultRightId, "なし", CageItemSlot.RightDecor, 0),
-            new CageShopItem("right_seed_bowl", "種の山盛り皿", CageItemSlot.RightDecor, 400),
-            new CageShopItem("right_house", "ハムのおうち", CageItemSlot.RightDecor, 1200),
-            new CageShopItem("right_treasure", "ゴールド宝箱", CageItemSlot.RightDecor, 3000),
+            // Right Decor Slot (Progressive JP Increment Bonus)
+            new CageShopItem(DefaultRightId, "なし", CageItemSlot.RightDecor, 0, "効果なし"),
+            new CageShopItem("right_seed_bowl", "種の山盛り皿", CageItemSlot.RightDecor, 400, "JP加算 +15%"),
+            new CageShopItem("right_house", "ハムのおうち", CageItemSlot.RightDecor, 1200, "JP加算 +30%"),
+            new CageShopItem("right_treasure", "ゴールド宝箱", CageItemSlot.RightDecor, 3000, "JP加算 +60%"),
 
-            // Stage & Cage Theme Slot
-            new CageShopItem(DefaultThemeId, "ロイヤル(初期)", CageItemSlot.StageTheme, 0),
-            new CageShopItem("theme_sunflower", "ひまわりパーク", CageItemSlot.StageTheme, 600),
-            new CageShopItem("theme_pastel", "パステルスイーツ", CageItemSlot.StageTheme, 1500),
-            new CageShopItem("theme_vip", "スーパーVIP金", CageItemSlot.StageTheme, 5000),
+            // Stage & Cage Theme Slot (Coin Tower & All-round Bonus)
+            new CageShopItem(DefaultThemeId, "ロイヤル(初期)", CageItemSlot.StageTheme, 0, "標準設定"),
+            new CageShopItem("theme_sunflower", "ひまわりパーク", CageItemSlot.StageTheme, 600, "タワー出現 +15%"),
+            new CageShopItem("theme_pastel", "パステルスイーツ", CageItemSlot.StageTheme, 1500, "タワー出現 +30%"),
+            new CageShopItem("theme_vip", "スーパーVIP金", CageItemSlot.StageTheme, 5000, "全ボーナス +20%"),
         };
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
@@ -87,6 +89,49 @@ namespace HamsterPusher.Core
         public string EquippedLeftId { get; private set; } = DefaultLeftId;
         public string EquippedRightId { get; private set; } = DefaultRightId;
         public string EquippedThemeId { get; private set; } = DefaultThemeId;
+
+        /// <summary>装備中アイテムによるボール出現スピード倍率（1.0 = 標準）</summary>
+        public float BallSpawnSpeedMultiplier
+        {
+            get
+            {
+                float mult = EquippedLeftId switch
+                {
+                    "left_sunflower" => 1.10f,
+                    "left_wheel_wood" => 1.25f,
+                    "left_wheel_gold" => 1.50f,
+                    _ => 1.00f
+                };
+                if (EquippedThemeId == "theme_vip") mult += 0.20f;
+                return mult;
+            }
+        }
+
+        /// <summary>装備中アイテムによるプログレッシブJP加算倍率（1.0 = 標準）</summary>
+        public float JpIncrementMultiplier
+        {
+            get
+            {
+                float mult = EquippedRightId switch
+                {
+                    "right_seed_bowl" => 1.15f,
+                    "right_house" => 1.30f,
+                    "right_treasure" => 1.60f,
+                    _ => 1.00f
+                };
+                if (EquippedThemeId == "theme_vip") mult += 0.20f;
+                return mult;
+            }
+        }
+
+        /// <summary>装備中テーマによるコインタワー出現確率の加算ボーナス</summary>
+        public float TowerChanceBonus => EquippedThemeId switch
+        {
+            "theme_sunflower" => 0.15f,
+            "theme_pastel" => 0.30f,
+            "theme_vip" => 0.20f,
+            _ => 0f
+        };
 
         private void Awake()
         {

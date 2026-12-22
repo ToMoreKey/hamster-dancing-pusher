@@ -23,6 +23,9 @@ namespace HamsterPusher.UI
         [SerializeField] private FieldGimmickManager gimmickManager;
         [SerializeField] private CageShopManager cageShopManager;
         [SerializeField] private TitleScreenController titleScreenController;
+        [SerializeField] private MissionManager missionManager;
+        [SerializeField] private DanceGalleryManager danceGalleryManager;
+        [SerializeField] private GameplayJuiceManager juiceManager;
 
         [Header("Display Mode")]
         [SerializeField] private bool showDebugPanelOnStart = false;
@@ -33,8 +36,19 @@ namespace HamsterPusher.UI
         private static bool _shopOpenStatic;
         private static float _lastUiScale = 1f;
 
+        private enum ActiveModal
+        {
+            None,
+            Shop,
+            Missions,
+            Gallery
+        }
+
         private bool _showDebugPanel;
-        private bool _showShopModal;
+        private ActiveModal _activeModal = ActiveModal.None;
+        private Vector2 _missionScroll;
+        private Vector2 _galleryScroll;
+        private string _galleryPreviewLabel = "ポーズを選んでプレビュー再生できます";
         private float _fpsTimer;
         private int _fpsFrames;
         private float _currentFps = 60f;
@@ -167,7 +181,7 @@ namespace HamsterPusher.UI
 
             float panelW = Mathf.Clamp(vw * 0.26f, 310f, 360f);
             float leftH = _showDebugPanel ? 470f : 265f;
-            float rightH = _showDebugPanel ? 520f : 255f;
+            float rightH = _showDebugPanel ? 580f : 318f;
 
             _leftPanelRect = new Rect(safeLeft, safeTop, panelW, leftH);
             _rightPanelRect = new Rect(vw - panelW - safeRight, safeTop, panelW, rightH);
@@ -181,10 +195,18 @@ namespace HamsterPusher.UI
                 DrawJpcRushBanner(vw, safeTop, maxCenterW);
             }
 
-            _shopOpenStatic = _showShopModal && cageShopManager != null;
-            if (_shopOpenStatic)
+            _shopOpenStatic = _activeModal != ActiveModal.None;
+            if (_activeModal == ActiveModal.Shop && cageShopManager != null)
             {
                 DrawShopModal(vw, vh, safeLeft, safeRight, safeTop, safeBottom);
+            }
+            else if (_activeModal == ActiveModal.Missions && missionManager != null)
+            {
+                DrawMissionModal(vw, vh, safeLeft, safeRight, safeTop, safeBottom);
+            }
+            else if (_activeModal == ActiveModal.Gallery && danceGalleryManager != null)
+            {
+                DrawGalleryModal(vw, vh, safeLeft, safeRight, safeTop, safeBottom);
             }
 
             float guideW = Mathf.Min(vw - safeLeft - safeRight - 20f, 560f);
@@ -278,26 +300,47 @@ namespace HamsterPusher.UI
             }
 
             GUILayout.Space(4);
+            // Row 1: SE / BGM / Vibration
             GUILayout.BeginHorizontal();
             if (audioManager != null)
             {
                 string muteLabel = audioManager.IsMuted ? "SE: OFF" : "SE: ON";
-                if (GUILayout.Button(muteLabel, _buttonStyle, GUILayout.Height(28)))
+                if (GUILayout.Button(muteLabel, _buttonStyle, GUILayout.Height(26)))
                 {
                     audioManager.ToggleMute();
                     saveDataManager?.Save();
                 }
+                string bgmLabel = audioManager.IsBgmMuted ? "BGM: OFF" : "BGM: ON";
+                if (GUILayout.Button(bgmLabel, _buttonStyle, GUILayout.Height(26)))
+                {
+                    audioManager.ToggleBgmMute();
+                    saveDataManager?.Save();
+                }
             }
+            if (juiceManager == null) juiceManager = GameplayJuiceManager.Instance;
+            if (juiceManager != null)
+            {
+                string vibLabel = juiceManager.VibrationEnabled ? "振動: ON" : "振動: OFF";
+                if (GUILayout.Button(vibLabel, _buttonStyle, GUILayout.Height(26)))
+                {
+                    juiceManager.ToggleVibration();
+                    saveDataManager?.Save();
+                }
+            }
+            GUILayout.EndHorizontal();
+
+            // Row 2: Reflection / DEBUG / TITLE
+            GUILayout.BeginHorizontal();
             if (visualSettingsManager != null)
             {
                 string reflLabel = visualSettingsManager.CoinReflectionEnabled ? "反射: ON" : "反射: OFF";
-                if (GUILayout.Button(reflLabel, _buttonStyle, GUILayout.Height(28)))
+                if (GUILayout.Button(reflLabel, _buttonStyle, GUILayout.Height(26)))
                 {
                     visualSettingsManager.ToggleCoinReflection();
                     saveDataManager?.Save();
                 }
             }
-            if (GUILayout.Button(_showDebugPanel ? "DEBUG ▲" : "DEBUG ▼", _buttonStyle, GUILayout.Height(28)))
+            if (GUILayout.Button(_showDebugPanel ? "DEBUG ▲" : "DEBUG ▼", _buttonStyle, GUILayout.Height(26)))
             {
                 _showDebugPanel = !_showDebugPanel;
             }
@@ -305,24 +348,51 @@ namespace HamsterPusher.UI
             {
                 bool canReturn = jpcRushController == null || !jpcRushController.IsRushActive;
                 GUI.enabled = canReturn;
-                if (GUILayout.Button("TITLE", _buttonStyle, GUILayout.Width(58), GUILayout.Height(28)))
+                if (GUILayout.Button("TITLE", _buttonStyle, GUILayout.Width(58), GUILayout.Height(26)))
                 {
-                    _showShopModal = false;
+                    CloseActiveModal();
                     titleScreenController.ReturnToTitle();
                 }
                 GUI.enabled = true;
             }
             GUILayout.EndHorizontal();
 
+            // Row 3: Shop / Mission / Gallery
+            GUILayout.Space(5);
+            GUILayout.BeginHorizontal();
             if (cageShopManager != null)
             {
-                GUILayout.Space(5);
-                string shopBtn = _showShopModal ? "ケージショップを閉じる" : "ケージショップ (SHOP)";
+                string shopBtn = _activeModal == ActiveModal.Shop ? "閉じる" : "ショップ";
                 if (GUILayout.Button(shopBtn, _buttonStyle, GUILayout.Height(32)))
                 {
-                    _showShopModal = !_showShopModal;
+                    ToggleModal(ActiveModal.Shop);
                 }
             }
+            if (missionManager == null) missionManager = FindFirstObjectByType<MissionManager>();
+            if (missionManager != null)
+            {
+                int claimable = missionManager.ClaimableCount;
+                string misLabel = _activeModal == ActiveModal.Missions
+                    ? "閉じる"
+                    : (claimable > 0 ? $"ミッション({claimable})" : "ミッション");
+                Color prevBg = GUI.backgroundColor;
+                if (claimable > 0 && _activeModal != ActiveModal.Missions) GUI.backgroundColor = new Color(1.0f, 0.78f, 0.18f);
+                if (GUILayout.Button(misLabel, _buttonStyle, GUILayout.Height(32)))
+                {
+                    ToggleModal(ActiveModal.Missions);
+                }
+                GUI.backgroundColor = prevBg;
+            }
+            if (danceGalleryManager == null) danceGalleryManager = FindFirstObjectByType<DanceGalleryManager>();
+            if (danceGalleryManager != null)
+            {
+                string galLabel = _activeModal == ActiveModal.Gallery ? "閉じる" : "ダンス図鑑";
+                if (GUILayout.Button(galLabel, _buttonStyle, GUILayout.Height(32)))
+                {
+                    ToggleModal(ActiveModal.Gallery);
+                }
+            }
+            GUILayout.EndHorizontal();
 
             if (recoveryManager != null)
             {
@@ -471,7 +541,7 @@ namespace HamsterPusher.UI
             GUILayout.Label($"ハムのケージショップ   所持コイン: {coins:N0} 枚", _headerStyle);
             if (GUILayout.Button("閉じる ×", _buttonStyle, GUILayout.Width(96), GUILayout.Height(30)))
             {
-                _showShopModal = false;
+                CloseActiveModal();
             }
             GUILayout.EndHorizontal();
 
@@ -503,25 +573,26 @@ namespace HamsterPusher.UI
                 bool owned = cageShopManager.IsOwned(item.Id);
                 bool equipped = cageShopManager.IsEquipped(item);
 
+                string bonusLine = string.IsNullOrEmpty(item.BonusText) ? "" : $"\n[{item.BonusText}]";
                 string label;
                 bool interactable = true;
                 if (equipped)
                 {
-                    label = $"[設置中] {item.DisplayName}";
+                    label = $"[設置中] {item.DisplayName}{bonusLine}";
                     interactable = false;
                 }
                 else if (owned)
                 {
-                    label = $"設置する: {item.DisplayName}";
+                    label = $"設置する: {item.DisplayName}{bonusLine}";
                 }
                 else
                 {
-                    label = $"{item.DisplayName} ({item.Price:N0}枚)";
+                    label = $"{item.DisplayName} ({item.Price:N0}枚){bonusLine}";
                     interactable = playerCoins >= item.Price;
                 }
 
                 GUI.enabled = interactable;
-                if (GUILayout.Button(label, _buttonStyle, GUILayout.Height(46)))
+                if (GUILayout.Button(label, _buttonStyle, GUILayout.Height(50)))
                 {
                     cageShopManager.TryPurchaseOrEquip(item);
                 }
@@ -530,6 +601,157 @@ namespace HamsterPusher.UI
             }
 
             GUILayout.EndVertical();
+        }
+
+        private void ToggleModal(ActiveModal modal)
+        {
+            if (_activeModal == modal)
+            {
+                CloseActiveModal();
+            }
+            else
+            {
+                if (_activeModal == ActiveModal.Gallery) danceGalleryManager?.StopPreview();
+                _activeModal = modal;
+            }
+        }
+
+        private void CloseActiveModal()
+        {
+            if (_activeModal == ActiveModal.Gallery)
+            {
+                danceGalleryManager?.StopPreview();
+            }
+            _activeModal = ActiveModal.None;
+        }
+
+        private void DrawMissionModal(float vw, float vh, float safeLeft, float safeRight, float safeTop, float safeBottom)
+        {
+            float modalW = Mathf.Min(vw - safeLeft - safeRight - 40f, 700f);
+            float modalH = Mathf.Min(vh - safeTop - safeBottom - 60f, 450f);
+            _shopModalRect = new Rect((vw - modalW) * 0.5f, (vh - modalH) * 0.5f, modalW, modalH);
+
+            Color prevBg = GUI.backgroundColor;
+            GUI.backgroundColor = new Color(0.08f, 0.12f, 0.16f, 0.96f);
+            GUILayout.BeginArea(_shopModalRect, _boxStyle);
+            GUI.backgroundColor = prevBg;
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"ミッション＆実績（未受取: {missionManager.ClaimableCount}件）", _headerStyle);
+            if (GUILayout.Button("閉じる ×", _buttonStyle, GUILayout.Width(96), GUILayout.Height(30)))
+            {
+                CloseActiveModal();
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(8);
+            _missionScroll = GUILayout.BeginScrollView(_missionScroll);
+            var list = missionManager.Missions;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var def = list[i];
+                int cur = Mathf.Min(def.Target, missionManager.GetCurrentValue(def.Metric));
+                bool claimed = missionManager.IsClaimed(def.Id);
+                bool claimable = missionManager.IsClaimable(def);
+
+                GUILayout.BeginHorizontal(_boxStyle);
+                GUILayout.BeginVertical();
+                GUILayout.Label(def.Title, _labelStyle);
+                GUILayout.Label($"進捗: {cur:N0} / {def.Target:N0}   報酬: +{def.RewardCoins:N0}枚", _buttonStyle);
+                GUILayout.EndVertical();
+
+                Color prevBtn = GUI.backgroundColor;
+                if (claimed)
+                {
+                    GUI.enabled = false;
+                    GUILayout.Button("受取済", _buttonStyle, GUILayout.Width(120), GUILayout.Height(40));
+                    GUI.enabled = true;
+                }
+                else if (claimable)
+                {
+                    GUI.backgroundColor = new Color(1.0f, 0.78f, 0.18f);
+                    if (GUILayout.Button($"受取 +{def.RewardCoins}枚!", _buttonStyle, GUILayout.Width(120), GUILayout.Height(40)))
+                    {
+                        missionManager.TryClaim(def.Id);
+                    }
+                }
+                else
+                {
+                    GUI.enabled = false;
+                    GUILayout.Button("挑戦中", _buttonStyle, GUILayout.Width(120), GUILayout.Height(40));
+                    GUI.enabled = true;
+                }
+                GUI.backgroundColor = prevBtn;
+                GUILayout.EndHorizontal();
+                GUILayout.Space(4);
+            }
+            GUILayout.EndScrollView();
+
+            GUILayout.EndArea();
+        }
+
+        private void DrawGalleryModal(float vw, float vh, float safeLeft, float safeRight, float safeTop, float safeBottom)
+        {
+            // 図鑑は画面下半分寄りに表示して、上部の大型モニターでプレビューが見やすいように配置
+            float modalW = Mathf.Min(vw - safeLeft - safeRight - 40f, 740f);
+            float modalH = Mathf.Min(vh - safeTop - safeBottom - 180f, 340f);
+            _shopModalRect = new Rect((vw - modalW) * 0.5f, vh - safeBottom - modalH - 44f, modalW, modalH);
+
+            Color prevBg = GUI.backgroundColor;
+            GUI.backgroundColor = new Color(0.10f, 0.08f, 0.16f, 0.95f);
+            GUILayout.BeginArea(_shopModalRect, _boxStyle);
+            GUI.backgroundColor = prevBg;
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"ハムスターダンス図鑑 ({danceGalleryManager.UnlockedCount} / {danceGalleryManager.TotalCount})", _headerStyle);
+
+            if (visualSettingsManager != null)
+            {
+                string modeLabel = visualSettingsManager.UseIllustrationHamster ? "表示: イラスト" : "表示: 動画";
+                if (GUILayout.Button(modeLabel, _buttonStyle, GUILayout.Width(130), GUILayout.Height(30)))
+                {
+                    visualSettingsManager.ToggleHamsterVisualMode();
+                    saveDataManager?.Save();
+                }
+            }
+
+            if (GUILayout.Button("閉じる ×", _buttonStyle, GUILayout.Width(96), GUILayout.Height(30)))
+            {
+                CloseActiveModal();
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Label(_galleryPreviewLabel, _labelStyle);
+            GUILayout.Space(4);
+
+            _galleryScroll = GUILayout.BeginScrollView(_galleryScroll);
+            var entries = danceGalleryManager.Entries;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var entry = entries[i];
+                bool unlocked = danceGalleryManager.IsUnlocked(entry.Id);
+
+                GUILayout.BeginHorizontal(_boxStyle);
+                string title = unlocked ? entry.DisplayName : "？？？ (未解放)";
+                string desc = unlocked ? entry.Description : "プレイしてこのポーズを解放しよう！";
+                GUILayout.BeginVertical();
+                GUILayout.Label(title, _labelStyle);
+                GUILayout.Label(desc, _buttonStyle);
+                GUILayout.EndVertical();
+
+                GUI.enabled = unlocked;
+                if (GUILayout.Button(unlocked ? "▶ 再生" : "未解放", _buttonStyle, GUILayout.Width(100), GUILayout.Height(38)))
+                {
+                    danceGalleryManager.PreviewPose(entry.ActorState);
+                    _galleryPreviewLabel = $"再生中: {entry.DisplayName}（上モニターをご覧ください！）";
+                }
+                GUI.enabled = true;
+                GUILayout.EndHorizontal();
+                GUILayout.Space(3);
+            }
+            GUILayout.EndScrollView();
+
+            GUILayout.EndArea();
         }
     }
 }

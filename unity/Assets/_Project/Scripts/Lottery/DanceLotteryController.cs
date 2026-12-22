@@ -28,7 +28,10 @@ namespace HamsterPusher.Lottery
         [SerializeField] private ArcadeVfxManager vfxManager;
         [SerializeField] private FieldGimmickManager gimmickManager;
 
+        public event System.Action<HamsterActorState> OnPoseRevealed;
+
         public LotteryPhase CurrentPhase { get; private set; } = LotteryPhase.Idle;
+        public bool IsDancing => CurrentPhase == LotteryPhase.Dancing || CurrentPhase == LotteryPhase.PoseReveal;
         public LotteryTicket? CurrentTicket { get; private set; }
         public string LastResultBanner { get; private set; } = "待機中（チャッカー通過でダンス開始）";
 
@@ -90,11 +93,31 @@ namespace HamsterPusher.Lottery
                 }
             }
 
-            // ステップアップ衣装予告（ダンス前半でサングラス、後半で王冠）
+            // ステップアップ衣装予告＆保留昇格サプライズ演出
+            bool isHotOutcome = ticket.Outcome == DanceOutcomeType.BigWin || ticket.Outcome == DanceOutcomeType.JpcTrigger;
+            if (isHotOutcome && ticket.SeedColor == ReserveSeedColor.Rainbow)
+            {
+                GameplayJuiceManager.Instance?.ShowBanner("★ 激アツ！虹の種！！ ★", "大チャンス到来！！", BannerTheme.Upgrade, 1.5f);
+                audioManager?.PlaySeedUpgrade();
+            }
+
             if (ticket.CostumeLevel >= 1)
             {
                 yield return new WaitForSeconds(danceDuration * 0.45f);
                 if (hamsterActor != null) hamsterActor.SetCostumeLevel(1);
+
+                // 保留昇格サプライズ（大当たり／JPC時に種が格上げ＆カットイン）
+                if (isHotOutcome && ticket.SeedColor != ReserveSeedColor.Rainbow && Random.value < 0.70f)
+                {
+                    ticket.SeedColor = ticket.Outcome == DanceOutcomeType.JpcTrigger
+                        ? ReserveSeedColor.Rainbow
+                        : ReserveSeedColor.Red;
+                    CurrentTicket = ticket;
+                    LastResultBanner = "★ 保留昇格！！チャンスアップ！ ★";
+                    audioManager?.PlaySeedUpgrade();
+                    vfxManager?.PlayStageBurst(26);
+                    GameplayJuiceManager.Instance?.ShowBanner("★ 保留昇格！！ ★", "期待度大幅アップ！！", BannerTheme.Upgrade, 1.5f);
+                }
 
                 if (ticket.CostumeLevel >= 2)
                 {
@@ -116,12 +139,15 @@ namespace HamsterPusher.Lottery
             CurrentPhase = LotteryPhase.PoseReveal;
             LastResultBanner = ticket.PoseLabel;
 
+            HamsterActorState poseState = MapOutcomeToActorState(ticket.Outcome);
             if (hamsterActor != null)
             {
-                hamsterActor.SetState(MapOutcomeToActorState(ticket.Outcome));
+                hamsterActor.SetState(poseState);
             }
+            OnPoseRevealed?.Invoke(poseState);
 
             PlayOutcomeSfx(ticket.Outcome);
+            ShowOutcomeBanner(ticket);
             gimmickManager?.OnDanceOutcomeRevealed(ticket.Outcome);
 
             if (ticket.Outcome == DanceOutcomeType.JpcTrigger && jpcRushController != null)
@@ -210,6 +236,23 @@ namespace HamsterPusher.Lottery
                 DanceOutcomeType.BigWin or DanceOutcomeType.JpcTrigger => config.bigVideoMaxWait > 0.5f ? config.bigVideoMaxWait : 10.5f,
                 _ => config.mediumVideoMaxWait > 0.5f ? config.mediumVideoMaxWait : 6.5f
             };
+        }
+
+        private static void ShowOutcomeBanner(LotteryTicket ticket)
+        {
+            if (GameplayJuiceManager.Instance == null) return;
+            switch (ticket.Outcome)
+            {
+                case DanceOutcomeType.MediumWin:
+                    GameplayJuiceManager.Instance.ShowBanner("★ 中当たり！ ★", ticket.PoseLabel, BannerTheme.Medium, 1.8f);
+                    break;
+                case DanceOutcomeType.BigWin:
+                    GameplayJuiceManager.Instance.ShowBanner("★★ 大当たり！！ ★★", ticket.PoseLabel, BannerTheme.Big, 2.4f);
+                    break;
+                case DanceOutcomeType.JpcTrigger:
+                    GameplayJuiceManager.Instance.ShowBanner("★ JPC 突入！！ ★", "ひまわりの種・収穫ラッシュ！", BannerTheme.Jpc, 2.4f);
+                    break;
+            }
         }
 
         private void PlayOutcomeSfx(DanceOutcomeType outcome)

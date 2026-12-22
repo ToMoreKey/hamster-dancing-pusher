@@ -14,6 +14,7 @@ namespace HamsterPusher.Core
         [SerializeField] private int maxLotteryStock = 10;
 
         private readonly List<LotteryTicket> _reserveQueue = new List<LotteryTicket>(16);
+        private CageShopManager _cachedShop;
 
         public int PlayerCoins { get; private set; }
         public float ProgressiveJp { get; private set; }
@@ -50,7 +51,9 @@ namespace HamsterPusher.Core
 
             PlayerCoins -= cost;
             TotalInsertedCoins += cost;
-            ProgressiveJp += jpIncrementPerInsert * cost;
+            if (_cachedShop == null) _cachedShop = FindFirstObjectByType<CageShopManager>();
+            float jpMult = _cachedShop != null ? _cachedShop.JpIncrementMultiplier : 1f;
+            ProgressiveJp += jpIncrementPerInsert * jpMult * cost;
             OnStateChanged?.Invoke();
             return true;
         }

@@ -91,9 +91,13 @@ namespace HamsterPusher.Mechanics
                 _lastObservedInserts = sessionState.TotalInsertedCoins;
                 _insertCounterForBall += delta;
 
-                if (_insertCounterForBall >= config.insertsPerBallDrop)
+                var shop = FindFirstObjectByType<CageShopManager>();
+                float speedMult = shop != null ? shop.BallSpawnSpeedMultiplier : 1f;
+                int effectiveThreshold = Mathf.Max(8, Mathf.RoundToInt(config.insertsPerBallDrop / speedMult));
+
+                if (_insertCounterForBall >= effectiveThreshold)
                 {
-                    _insertCounterForBall -= config.insertsPerBallDrop;
+                    _insertCounterForBall -= effectiveThreshold;
                     TrySpawnBall();
                 }
             }
@@ -157,6 +161,8 @@ namespace HamsterPusher.Mechanics
 
             audioManager?.PlayBigWin();
             vfxManager?.PlayStageBurst(36);
+            GameplayJuiceManager.Instance?.TriggerCameraShake(0.11f, 0.22f);
+            GameplayJuiceManager.Instance?.TriggerVibration(false);
 
             int required = BallsRequiredForJpc;
             int newCount = sessionState.AddCollectedBall(1);
@@ -164,7 +170,12 @@ namespace HamsterPusher.Mechanics
             if (newCount >= required)
             {
                 sessionState.ResetCollectedBalls();
+                GameplayJuiceManager.Instance?.ShowBanner("★ ボール7個コンプリート！！ ★", "確定・ひまわりの種 収穫ラッシュ突入！！", BannerTheme.Jpc, 2.6f);
                 TriggerGuaranteedJpcFromBalls();
+            }
+            else
+            {
+                GameplayJuiceManager.Instance?.ShowBanner($"ボール獲得！ ({newCount} / {required})", $"+{bonus}枚ボーナス！7個でJPC確定！", BannerTheme.Medium, 1.8f);
             }
 
             // フィールドにボールが0個になったら1個補充して常に目標が見える状態を維持
@@ -213,7 +224,9 @@ namespace HamsterPusher.Mechanics
             else if (outcome == DanceOutcomeType.MediumWin)
             {
                 TrySpawnBall();
-                float chance = config != null ? config.mediumWinTowerChance : 0.35f;
+                var shop = FindFirstObjectByType<CageShopManager>();
+                float shopBonus = shop != null ? shop.TowerChanceBonus : 0f;
+                float chance = (config != null ? config.mediumWinTowerChance : 0.35f) + shopBonus;
                 if (Random.value < chance)
                 {
                     SpawnCoinTower();

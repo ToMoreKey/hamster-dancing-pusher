@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using HamsterPusher.Audio;
+using HamsterPusher.UI;
 using UnityEngine;
 
 namespace HamsterPusher.Core
@@ -21,12 +22,16 @@ namespace HamsterPusher.Core
         public int collectedBalls;
         public long lastSavedUtcTicks;
         public bool isMuted;
+        public bool isBgmMuted;
+        public bool vibrationEnabled = true;
         public bool coinReflectionEnabled = true;
         public bool useIllustrationHamster;
         public List<string> ownedShopItemIds = new List<string>();
         public string equippedLeftItemId = CageShopManager.DefaultLeftId;
         public string equippedRightItemId = CageShopManager.DefaultRightId;
         public string equippedThemeId = CageShopManager.DefaultThemeId;
+        public List<string> claimedMissionIds = new List<string>();
+        public List<string> unlockedGalleryIds = new List<string>();
     }
 
     public class SaveDataManager : MonoBehaviour
@@ -35,6 +40,8 @@ namespace HamsterPusher.Core
         [SerializeField] private ProceduralAudioManager audioManager;
         [SerializeField] private VisualSettingsManager visualSettingsManager;
         [SerializeField] private CageShopManager cageShopManager;
+        [SerializeField] private MissionManager missionManager;
+        [SerializeField] private DanceGalleryManager danceGalleryManager;
         [SerializeField] private float autoSaveIntervalSeconds = 10f;
 
         private string _savePath;
@@ -126,6 +133,12 @@ namespace HamsterPusher.Core
                 if (audioManager != null)
                 {
                     audioManager.SetMuted(data.isMuted);
+                    audioManager.SetBgmMuted(data.isBgmMuted);
+                }
+
+                if (GameplayJuiceManager.Instance != null)
+                {
+                    GameplayJuiceManager.Instance.SetVibrationEnabled(data.vibrationEnabled);
                 }
 
                 if (visualSettingsManager != null)
@@ -142,6 +155,12 @@ namespace HamsterPusher.Core
                         data.equippedRightItemId,
                         data.equippedThemeId);
                 }
+
+                if (missionManager == null) missionManager = FindFirstObjectByType<MissionManager>();
+                missionManager?.ApplyLoadedClaimedIds(data.claimedMissionIds);
+
+                if (danceGalleryManager == null) danceGalleryManager = FindFirstObjectByType<DanceGalleryManager>();
+                danceGalleryManager?.ApplyLoadedUnlockedIds(data.unlockedGalleryIds);
             }
             catch (Exception ex)
             {
@@ -169,12 +188,16 @@ namespace HamsterPusher.Core
                     collectedBalls = sessionState.CollectedBalls,
                     lastSavedUtcTicks = DateTime.UtcNow.Ticks,
                     isMuted = audioManager != null && audioManager.IsMuted,
+                    isBgmMuted = audioManager != null && audioManager.IsBgmMuted,
+                    vibrationEnabled = GameplayJuiceManager.Instance == null || GameplayJuiceManager.Instance.VibrationEnabled,
                     coinReflectionEnabled = visualSettingsManager == null || visualSettingsManager.CoinReflectionEnabled,
                     useIllustrationHamster = visualSettingsManager != null && visualSettingsManager.UseIllustrationHamster,
                     ownedShopItemIds = cageShopManager != null ? cageShopManager.ExportOwnedIds() : new List<string>(),
                     equippedLeftItemId = cageShopManager != null ? cageShopManager.EquippedLeftId : CageShopManager.DefaultLeftId,
                     equippedRightItemId = cageShopManager != null ? cageShopManager.EquippedRightId : CageShopManager.DefaultRightId,
-                    equippedThemeId = cageShopManager != null ? cageShopManager.EquippedThemeId : CageShopManager.DefaultThemeId
+                    equippedThemeId = cageShopManager != null ? cageShopManager.EquippedThemeId : CageShopManager.DefaultThemeId,
+                    claimedMissionIds = missionManager != null ? missionManager.ExportClaimedIds() : new List<string>(),
+                    unlockedGalleryIds = danceGalleryManager != null ? danceGalleryManager.ExportUnlockedIds() : new List<string>()
                 };
 
                 string json = JsonUtility.ToJson(data, true);
@@ -205,6 +228,8 @@ namespace HamsterPusher.Core
             LoadedLastSavedUtcTicks = 0;
             sessionState?.ResetToDefaults();
             cageShopManager?.ResetToDefaults();
+            missionManager?.ResetToDefaults();
+            danceGalleryManager?.ResetToDefaults();
             Save();
         }
     }

@@ -1,4 +1,5 @@
 using HamsterPusher.Config;
+using HamsterPusher.UI;
 using UnityEngine;
 
 namespace HamsterPusher.Mechanics
@@ -23,19 +24,24 @@ namespace HamsterPusher.Mechanics
         {
             if (totalCoinValue <= 0) return;
             _pendingNormalCoins += totalCoinValue;
+            GameplayJuiceManager.Instance?.AddPayoutCountup(totalCoinValue);
         }
 
         public void EnqueueHighValuePayout(int highValueCoinCount)
         {
             if (highValueCoinCount <= 0) return;
             _pendingHighValueCoins += highValueCoinCount;
+            int valueEach = config != null ? config.highValueCoinMultiplier : 10;
+            GameplayJuiceManager.Instance?.AddPayoutCountup(highValueCoinCount * valueEach);
         }
 
         private void Update()
         {
             if (PendingTotalCoins <= 0 || coinPool == null || config == null) return;
 
-            float rate = Mathf.Max(1f, config.payoutCoinsPerSecond);
+            // 大量払い出し時は「滝のようなジャラジャラ払い出し」バーストモードへ自動加速
+            bool waterfallBurst = PendingTotalCoins >= 25;
+            float rate = Mathf.Max(1f, config.payoutCoinsPerSecond) * (waterfallBurst ? 2.1f : 1.0f);
             _accumulator += Time.deltaTime * rate;
 
             while (_accumulator >= 1f && PendingTotalCoins > 0)
@@ -44,12 +50,12 @@ namespace HamsterPusher.Mechanics
                 if (_pendingHighValueCoins > 0)
                 {
                     _pendingHighValueCoins--;
-                    ShootOne(isHighValue: true);
+                    ShootOne(isHighValue: true, waterfallBurst);
                 }
                 else if (_pendingNormalCoins > 0)
                 {
                     _pendingNormalCoins--;
-                    ShootOne(isHighValue: false);
+                    ShootOne(isHighValue: false, waterfallBurst);
                 }
             }
 
@@ -59,12 +65,16 @@ namespace HamsterPusher.Mechanics
             }
         }
 
-        private void ShootOne(bool isHighValue)
+        private void ShootOne(bool isHighValue, bool waterfallBurst)
         {
             Transform origin = chuteOrigin != null ? chuteOrigin : transform;
+            float sideBias = waterfallBurst
+                ? (Random.value < 0.5f ? -chuteWidth * 0.34f : chuteWidth * 0.34f) + Random.Range(-0.35f, 0.35f)
+                : Random.Range(-chuteWidth * 0.5f, chuteWidth * 0.5f);
+
             Vector3 spawnPos = origin.position + new Vector3(
-                Random.Range(-chuteWidth * 0.5f, chuteWidth * 0.5f),
-                Random.Range(-0.08f, 0.12f),
+                sideBias,
+                Random.Range(-0.08f, 0.14f),
                 Random.Range(-0.15f, 0.15f)
             );
 
