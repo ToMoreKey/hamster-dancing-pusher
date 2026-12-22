@@ -67,8 +67,8 @@ namespace HamsterPusher.Editor
 
             // Fallback 2D Sprite positioned slightly in front of screen when no video clip is assigned
             var fallbackRoot = new GameObject("Fallback2D_Root");
-            fallbackRoot.transform.SetParent(monitorPivot.transform);
-            fallbackRoot.transform.localPosition = new Vector3(0f, -0.04f, -0.04f);
+            fallbackRoot.transform.SetParent(monitorPivot.transform, false);
+            fallbackRoot.transform.localPosition = new Vector3(0f, -0.02f, -0.08f);
             fallbackRoot.transform.localScale = Vector3.one * 0.85f;
             var fallbackSr = fallbackRoot.AddComponent<SpriteRenderer>();
             fallbackSr.sprite = idleSp != null ? idleSp : danceSp;
@@ -163,7 +163,7 @@ namespace HamsterPusher.Editor
         {
             var go = GameObject.CreatePrimitive(type);
             go.name = name;
-            go.transform.SetParent(parent);
+            go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
             go.transform.localScale = scale;
 

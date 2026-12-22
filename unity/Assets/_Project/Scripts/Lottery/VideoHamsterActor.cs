@@ -56,6 +56,7 @@ namespace HamsterPusher.Lottery
         private HamsterActorState _state = HamsterActorState.Idle;
         private float _stateTime;
         private Vector3 _fallbackOriginPos;
+        private Quaternion _fallbackOriginRot = Quaternion.identity;
         private Vector3 _fallbackOriginScale = Vector3.one;
         private bool _playingVideo;
         private bool _goldMode;
@@ -75,6 +76,12 @@ namespace HamsterPusher.Lottery
             if (fallbackVisualRoot != null)
             {
                 _fallbackOriginPos = fallbackVisualRoot.localPosition;
+                if (_fallbackOriginPos.z > -0.08f)
+                {
+                    _fallbackOriginPos.z = -0.08f;
+                    fallbackVisualRoot.localPosition = _fallbackOriginPos;
+                }
+                _fallbackOriginRot = fallbackVisualRoot.localRotation;
                 _fallbackOriginScale = fallbackVisualRoot.localScale;
             }
 
@@ -222,7 +229,7 @@ namespace HamsterPusher.Lottery
                 {
                     fallbackVisualRoot.gameObject.SetActive(true);
                     fallbackVisualRoot.localPosition = _fallbackOriginPos;
-                    fallbackVisualRoot.localRotation = Quaternion.identity;
+                    fallbackVisualRoot.localRotation = _fallbackOriginRot;
                     fallbackVisualRoot.localScale = _fallbackOriginScale;
                 }
 
@@ -358,7 +365,7 @@ namespace HamsterPusher.Lottery
                 float hop = Mathf.Abs(Mathf.Sin(beat)) * 0.14f;
                 float sway = Mathf.Sin(beat * 0.5f) * 0.16f;
                 fallbackVisualRoot.localPosition = _fallbackOriginPos + new Vector3(sway, hop, 0f);
-                fallbackVisualRoot.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Sin(beat * 0.5f) * 9f);
+                fallbackVisualRoot.localRotation = _fallbackOriginRot * Quaternion.Euler(0f, 0f, -Mathf.Sin(beat * 0.5f) * 9f);
                 fallbackVisualRoot.localScale = _fallbackOriginScale;
             }
             else if (_state == HamsterActorState.PoseJpc || _state == HamsterActorState.PoseBigWin)
@@ -367,28 +374,28 @@ namespace HamsterPusher.Lottery
                 float hop = Mathf.Abs(Mathf.Sin(beat)) * 0.20f;
                 float pulse = 1.06f + Mathf.Sin(beat * 0.5f) * 0.06f;
                 fallbackVisualRoot.localPosition = _fallbackOriginPos + new Vector3(0f, hop, 0f);
-                fallbackVisualRoot.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(beat * 0.5f) * 11f);
+                fallbackVisualRoot.localRotation = _fallbackOriginRot * Quaternion.Euler(0f, 0f, Mathf.Sin(beat * 0.5f) * 11f);
                 fallbackVisualRoot.localScale = _fallbackOriginScale * pulse;
             }
             else if (_state == HamsterActorState.PoseMediumWin || _state == HamsterActorState.PoseSmallWin)
             {
                 float hop = Mathf.Abs(Mathf.Sin(_stateTime * 8f)) * 0.10f;
                 fallbackVisualRoot.localPosition = _fallbackOriginPos + new Vector3(0f, hop, 0f);
-                fallbackVisualRoot.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(_stateTime * 6f) * 6f);
+                fallbackVisualRoot.localRotation = _fallbackOriginRot * Quaternion.Euler(0f, 0f, Mathf.Sin(_stateTime * 6f) * 6f);
                 fallbackVisualRoot.localScale = _fallbackOriginScale * 1.04f;
             }
             else if (_state == HamsterActorState.PoseMiss)
             {
                 float droop = Mathf.Sin(_stateTime * 2.5f) * 0.02f;
                 fallbackVisualRoot.localPosition = _fallbackOriginPos + new Vector3(0f, -0.05f + droop, 0f);
-                fallbackVisualRoot.localRotation = Quaternion.Euler(0f, 0f, -5f);
+                fallbackVisualRoot.localRotation = _fallbackOriginRot * Quaternion.Euler(0f, 0f, -5f);
                 fallbackVisualRoot.localScale = _fallbackOriginScale * 0.94f;
             }
             else
             {
                 float breath = Mathf.Sin(_stateTime * 3f) * 0.035f;
                 fallbackVisualRoot.localPosition = _fallbackOriginPos;
-                fallbackVisualRoot.localRotation = Quaternion.identity;
+                fallbackVisualRoot.localRotation = _fallbackOriginRot;
                 fallbackVisualRoot.localScale = new Vector3(
                     _fallbackOriginScale.x * (1f - breath * 0.6f),
                     _fallbackOriginScale.y * (1f + breath),
