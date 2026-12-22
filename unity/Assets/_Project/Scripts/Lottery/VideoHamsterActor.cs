@@ -1,4 +1,5 @@
 using HamsterPusher.Core;
+using HamsterPusher.UI;
 using UnityEngine;
 using UnityEngine.Video;
 
@@ -146,6 +147,7 @@ namespace HamsterPusher.Lottery
             _rt.Create();
 
             videoPlayer.playOnAwake = false;
+            videoPlayer.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime;
             videoPlayer.renderMode = VideoRenderMode.RenderTexture;
             videoPlayer.targetTexture = _rt;
             videoPlayer.audioOutputMode = VideoAudioOutputMode.None; // ゲーム側SEと干渉させない
@@ -339,11 +341,12 @@ namespace HamsterPusher.Lottery
 
         private void Update()
         {
-            _stateTime += Time.deltaTime;
+            float dt = TitleScreenController.IsGalleryOpen ? Time.unscaledDeltaTime : Time.deltaTime;
+            _stateTime += dt;
 
             if (mirrorBallObject != null && mirrorBallObject.gameObject.activeSelf)
             {
-                mirrorBallObject.Rotate(Vector3.up, 180f * Time.deltaTime, Space.Self);
+                mirrorBallObject.Rotate(Vector3.up, 180f * dt, Space.Self);
             }
 
             if (_goldMode)

@@ -20,8 +20,13 @@ namespace HamsterPusher.UI
         [SerializeField] private ProceduralAudioManager audioManager;
         [SerializeField] private SaveDataManager saveDataManager;
         [SerializeField] private VisualSettingsManager visualSettingsManager;
+        [SerializeField] private DanceGalleryManager danceGalleryManager;
         [SerializeField] private JpcRushController jpcRushController;
         [SerializeField] private Camera mainCamera;
+
+        [Header("Gallery Camera Zoom")]
+        [SerializeField] private Vector3 galleryCameraOffset = new Vector3(0f, -1.05f, 6.2f);
+        [SerializeField] private float galleryCameraPitchOffset = -14f;
 
         [Header("Title Visual Assets")]
         [Tooltip("Assets/_Project/Art/Sprites/UI/title_logo.png を配置すると自動でロゴ画像表示に切替")]
@@ -30,10 +35,19 @@ namespace HamsterPusher.UI
         [SerializeField] private Texture2D rightHamsterTexture;
 
         public static bool IsTitleScreenOpen { get; private set; }
+        public static bool IsGalleryOpen { get; private set; }
         public bool IsTitleActive { get; private set; } = true;
 
         private float _fadeAlpha = 1f;
         private bool _isFadingOut;
+        private bool _isGalleryOpen;
+        private Vector2 _galleryScroll;
+        private string _galleryPreviewLabel = "ポーズを選んで上モニターで鑑賞できます♪";
+
+        private Vector3 _defaultCamPos;
+        private Quaternion _defaultCamRot;
+        private bool _camCached;
+        private float _galleryCamBlend;
 
         // Procedurally generated cute UI textures (zero external dependencies)
         private Texture2D _bgGradientTex;
@@ -62,6 +76,9 @@ namespace HamsterPusher.UI
         private GUIStyle _modeActiveBtnStyle;
         private GUIStyle _modeInactiveBtnStyle;
         private GUIStyle _modeLabelStyle;
+        private GUIStyle _galleryHeaderStyle;
+        private GUIStyle _galleryRowTitleStyle;
+        private GUIStyle _galleryRowSubStyle;
         private GUIStyle _sparkleTextStyle;
         private bool _stylesReady;
 
@@ -82,17 +99,39 @@ namespace HamsterPusher.UI
         {
             IsTitleActive = true;
             IsTitleScreenOpen = true;
+            IsGalleryOpen = false;
+            _isGalleryOpen = false;
             _fadeAlpha = 1f;
             _isFadingOut = false;
+
+            CacheCamera();
 
             // タイトル画面表示中はゲーム本編（プッシャー・物理・抽選）を完全停止
             Time.timeScale = 0f;
             InitSparkles();
         }
 
+        private void CacheCamera()
+        {
+            if (_camCached) return;
+            if (mainCamera == null) mainCamera = Camera.main;
+            if (mainCamera != null)
+            {
+                _defaultCamPos = mainCamera.transform.position;
+                _defaultCamRot = mainCamera.transform.rotation;
+                _camCached = true;
+            }
+        }
+
         private void OnDestroy()
         {
             IsTitleScreenOpen = false;
+            IsGalleryOpen = false;
+            if (_camCached && mainCamera != null)
+            {
+                mainCamera.transform.position = _defaultCamPos;
+                mainCamera.transform.rotation = _defaultCamRot;
+            }
             if (Time.timeScale == 0f)
             {
                 Time.timeScale = 1f;
@@ -116,6 +155,7 @@ namespace HamsterPusher.UI
         public void StartGame()
         {
             if (!IsTitleActive || _isFadingOut) return;
+            CloseGallery();
             _isFadingOut = true;
             IsTitleScreenOpen = false;
             Time.timeScale = 1f;
@@ -125,12 +165,38 @@ namespace HamsterPusher.UI
         public void ReturnToTitle()
         {
             if (jpcRushController != null && jpcRushController.IsRushActive) return;
+            CloseGallery();
+            CacheCamera();
             IsTitleActive = true;
             IsTitleScreenOpen = true;
             _isFadingOut = false;
             _fadeAlpha = 1f;
             Time.timeScale = 0f;
             audioManager?.PlayChuckerHit();
+        }
+
+        private void OpenGallery()
+        {
+            CacheCamera();
+            _isGalleryOpen = true;
+            IsGalleryOpen = true;
+            _galleryPreviewLabel = "ポーズを選んで上モニターで鑑賞できます♪";
+            audioManager?.PlayChuckerHit();
+        }
+
+        private void CloseGallery()
+        {
+            if (!_isGalleryOpen) return;
+            _isGalleryOpen = false;
+            IsGalleryOpen = false;
+            if (danceGalleryManager == null) danceGalleryManager = FindFirstObjectByType<DanceGalleryManager>();
+            danceGalleryManager?.StopPreview();
+            if (_camCached && mainCamera != null)
+            {
+                mainCamera.transform.position = _defaultCamPos;
+                mainCamera.transform.rotation = _defaultCamRot;
+            }
+            _galleryCamBlend = 0f;
         }
 
         private void Update()
@@ -147,10 +213,26 @@ namespace HamsterPusher.UI
             }
             else if (IsTitleActive)
             {
-                // タイトル画面中は常にゲーム本編を一時停止に保つ
+                // タイトル画面中（ギャラリー含む）は常にゲーム本編を一時停止に保つ
                 if (Time.timeScale != 0f)
                 {
                     Time.timeScale = 0f;
+                }
+
+                // ギャラリー鑑賞中はカメラを大型モニター正面へズームアップ
+                CacheCamera();
+                if (_camCached && mainCamera != null)
+                {
+                    float target = _isGalleryOpen ? 1f : 0f;
+                    if (_galleryCamBlend > 0.0001f || target > 0f)
+                    {
+                        _galleryCamBlend = Mathf.MoveTowards(_galleryCamBlend, target, Time.unscaledDeltaTime * 3.0f);
+                        float smooth = Mathf.SmoothStep(0f, 1f, _galleryCamBlend);
+                        Vector3 zPos = _defaultCamPos + galleryCameraOffset;
+                        Quaternion zRot = _defaultCamRot * Quaternion.Euler(galleryCameraPitchOffset, 0f, 0f);
+                        mainCamera.transform.position = Vector3.Lerp(_defaultCamPos, zPos, smooth);
+                        mainCamera.transform.rotation = Quaternion.Slerp(_defaultCamRot, zRot, smooth);
+                    }
                 }
             }
         }
@@ -333,6 +415,27 @@ namespace HamsterPusher.UI
                 normal = { textColor = choco }
             };
 
+            _galleryHeaderStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 20,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleLeft,
+                normal = { textColor = choco }
+            };
+
+            _galleryRowTitleStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 16,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = choco }
+            };
+
+            _galleryRowSubStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 13,
+                normal = { textColor = new Color(0.42f, 0.25f, 0.14f) }
+            };
+
             _sparkleTextStyle = new GUIStyle(GUI.skin.label)
             {
                 fontSize = 24,
@@ -361,6 +464,14 @@ namespace HamsterPusher.UI
             Color prevColor = GUI.color;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
             GUI.color = new Color(1f, 1f, 1f, _fadeAlpha);
+
+            if (_isGalleryOpen)
+            {
+                DrawTitleGalleryOverlay(vw, vh, safeTop, safeRight, safeBottom);
+                GUI.color = prevColor;
+                GUI.matrix = prevMatrix;
+                return;
+            }
 
             // 1. Full-screen cute pastel backdrop (completely separates Title from gameplay)
             GUI.DrawTexture(new Rect(0f, 0f, vw, vh), _bgGradientTex, ScaleMode.StretchToFill);
@@ -392,7 +503,17 @@ namespace HamsterPusher.UI
                 DrawCuteLogoBanner(logoRect);
             }
 
-            // 4. Top-right cute SE & BGM buttons
+            // 4. Top-right cute Gallery, BGM & SE buttons
+            if (danceGalleryManager == null) danceGalleryManager = FindFirstObjectByType<DanceGalleryManager>();
+            if (danceGalleryManager != null)
+            {
+                string galBtnLabel = $"★ ギャラリー ({danceGalleryManager.UnlockedCount}/{danceGalleryManager.TotalCount})";
+                if (GUI.Button(new Rect(vw - safeRight - 394f, safeTop + 6f, 160f, 38f), galBtnLabel, _smallBtnStyle))
+                {
+                    OpenGallery();
+                }
+            }
+
             if (audioManager != null)
             {
                 string seLabel = audioManager.IsMuted ? "♪ SE: OFF" : "♪ SE: ON";
@@ -482,6 +603,79 @@ namespace HamsterPusher.UI
 
             GUI.color = prevColor;
             GUI.matrix = prevMatrix;
+        }
+
+        private void DrawTitleGalleryOverlay(float vw, float vh, float safeTop, float safeRight, float safeBottom)
+        {
+            if (danceGalleryManager == null) danceGalleryManager = FindFirstObjectByType<DanceGalleryManager>();
+            if (visualSettingsManager == null) visualSettingsManager = FindFirstObjectByType<VisualSettingsManager>();
+
+            // Top-right return button (always visible above monitor)
+            if (GUI.Button(new Rect(vw - safeRight - 146f, safeTop + 6f, 146f, 40f), "← タイトルへ戻る", _smallBtnStyle))
+            {
+                CloseGallery();
+                audioManager?.PlayChuckerHit();
+                return;
+            }
+
+            if (visualSettingsManager != null)
+            {
+                bool isIllust = visualSettingsManager.UseIllustrationHamster;
+                string modeLabel = isIllust ? "表示: イラスト" : "表示: 動画";
+                if (GUI.Button(new Rect(vw - safeRight - 294f, safeTop + 6f, 140f, 40f), modeLabel, _modeActiveBtnStyle))
+                {
+                    visualSettingsManager.ToggleHamsterVisualMode();
+                    audioManager?.PlayChuckerHit();
+                    saveDataManager?.Save();
+                }
+            }
+
+            if (danceGalleryManager == null) return;
+
+            // Bottom cute cream panel (keeps top monitor completely clear for watching!)
+            float panelW = Mathf.Min(vw - 80f, 820f);
+            float panelH = Mathf.Min(vh * 0.44f, 300f);
+            Rect panelRect = new Rect((vw - panelW) * 0.5f, vh - safeBottom - panelH, panelW, panelH);
+
+            GUI.DrawTexture(panelRect, _logoBoardTex, ScaleMode.StretchToFill);
+
+            Rect inner = new Rect(panelRect.x + 22f, panelRect.y + 14f, panelRect.width - 44f, panelRect.height - 28f);
+            GUILayout.BeginArea(inner);
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"★ ハムスターギャラリー ({danceGalleryManager.UnlockedCount} / {danceGalleryManager.TotalCount})", _galleryHeaderStyle);
+            GUILayout.Label(_galleryPreviewLabel, _galleryRowSubStyle);
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(6);
+            _galleryScroll = GUILayout.BeginScrollView(_galleryScroll);
+
+            var entries = danceGalleryManager.Entries;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var entry = entries[i];
+                bool unlocked = danceGalleryManager.IsUnlocked(entry.Id);
+
+                GUILayout.BeginHorizontal();
+                GUILayout.BeginVertical();
+                GUILayout.Label(unlocked ? entry.DisplayName : "？？？ (未解放)", _galleryRowTitleStyle);
+                GUILayout.Label(unlocked ? entry.Description : "ゲームを遊んでポーズを解放しよう！", _galleryRowSubStyle);
+                GUILayout.EndVertical();
+
+                GUI.enabled = unlocked;
+                if (GUILayout.Button(unlocked ? "▶ 鑑賞する" : "未解放", unlocked ? _modeActiveBtnStyle : _modeInactiveBtnStyle, GUILayout.Width(132), GUILayout.Height(36)))
+                {
+                    danceGalleryManager.PreviewPose(entry.ActorState);
+                    audioManager?.PlayChuckerHit();
+                    _galleryPreviewLabel = $"鑑賞中: {entry.DisplayName}";
+                }
+                GUI.enabled = true;
+                GUILayout.EndHorizontal();
+                GUILayout.Space(4);
+            }
+
+            GUILayout.EndScrollView();
+            GUILayout.EndArea();
         }
 
         private void DrawPolkaDots(float vw, float vh, float t)

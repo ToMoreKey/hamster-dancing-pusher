@@ -467,7 +467,6 @@ namespace HamsterPusher.Editor
             SetField(debugHud, "cageShopManager", cageShopManager);
             SetField(debugHud, "titleScreenController", titleScreenController);
             SetField(debugHud, "missionManager", missionManager);
-            SetField(debugHud, "danceGalleryManager", danceGalleryManager);
             SetField(debugHud, "juiceManager", juiceManager);
 
             SetField(juiceManager, "targetCamera", cam);
@@ -489,6 +488,7 @@ namespace HamsterPusher.Editor
             SetField(titleScreenController, "audioManager", audioManager);
             SetField(titleScreenController, "saveDataManager", saveDataManager);
             SetField(titleScreenController, "visualSettingsManager", visualSettingsManager);
+            SetField(titleScreenController, "danceGalleryManager", danceGalleryManager);
             SetField(titleScreenController, "jpcRushController", jpcRushController);
             SetField(titleScreenController, "mainCamera", cam);
             if (titleLogoTex != null)
