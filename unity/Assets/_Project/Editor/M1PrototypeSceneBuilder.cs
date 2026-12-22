@@ -465,6 +465,8 @@ namespace HamsterPusher.Editor
             SetField(debugHud, "titleScreenController", titleScreenController);
 
             var titleLogoTex = AssetDatabase.LoadAssetAtPath<Texture2D>(TitleLogoPath);
+            var leftHamsterTex = AssetDatabase.LoadAssetAtPath<Texture2D>(RootPath + "/Art/Sprites/Hamster/hamster_dance.png");
+            var rightHamsterTex = AssetDatabase.LoadAssetAtPath<Texture2D>(RootPath + "/Art/Sprites/Hamster/hamster_jpc.png");
             SetField(titleScreenController, "sessionState", sessionState);
             SetField(titleScreenController, "audioManager", audioManager);
             SetField(titleScreenController, "saveDataManager", saveDataManager);
@@ -473,6 +475,14 @@ namespace HamsterPusher.Editor
             if (titleLogoTex != null)
             {
                 SetField(titleScreenController, "titleLogoTexture", titleLogoTex);
+            }
+            if (leftHamsterTex != null)
+            {
+                SetField(titleScreenController, "leftHamsterTexture", leftHamsterTex);
+            }
+            if (rightHamsterTex != null)
+            {
+                SetField(titleScreenController, "rightHamsterTexture", rightHamsterTex);
             }
 
             // Unused variable suppression
