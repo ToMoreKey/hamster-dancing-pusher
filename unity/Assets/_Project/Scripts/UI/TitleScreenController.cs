@@ -41,6 +41,8 @@ namespace HamsterPusher.UI
         private float _fadeAlpha = 1f;
         private bool _isFadingOut;
         private bool _isGalleryOpen;
+        private bool _isHowToOpen;
+        private Vector2 _howToScroll;
         private int _selectedGalleryIndex = 0;
         private string _galleryPreviewLabel = "下のボタンからポーズを選んで鑑賞できます♪";
 
@@ -79,6 +81,8 @@ namespace HamsterPusher.UI
         private GUIStyle _galleryHeaderStyle;
         private GUIStyle _galleryRowTitleStyle;
         private GUIStyle _galleryRowSubStyle;
+        private GUIStyle _howToTitleStyle;
+        private GUIStyle _howToBodyStyle;
         private GUIStyle _sparkleTextStyle;
         private bool _stylesReady;
 
@@ -156,6 +160,7 @@ namespace HamsterPusher.UI
         {
             if (!IsTitleActive || _isFadingOut) return;
             CloseGallery();
+            _isHowToOpen = false;
             _isFadingOut = true;
             IsTitleScreenOpen = false;
             Time.timeScale = 1f;
@@ -166,6 +171,7 @@ namespace HamsterPusher.UI
         {
             if (jpcRushController != null && jpcRushController.IsRushActive) return;
             CloseGallery();
+            _isHowToOpen = false;
             CacheCamera();
             IsTitleActive = true;
             IsTitleScreenOpen = true;
@@ -437,6 +443,20 @@ namespace HamsterPusher.UI
                 normal = { textColor = new Color(0.42f, 0.25f, 0.14f) }
             };
 
+            _howToTitleStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 18,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = new Color(0.84f, 0.34f, 0.08f) }
+            };
+
+            _howToBodyStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 15,
+                wordWrap = true,
+                normal = { textColor = choco }
+            };
+
             _sparkleTextStyle = new GUIStyle(GUI.skin.label)
             {
                 fontSize = 24,
@@ -457,6 +477,7 @@ namespace HamsterPusher.UI
             float vh = VirtualHeight;
 
             Rect safe = Screen.safeArea;
+            float safeLeft = Mathf.Max(18f, safe.xMin / uiScale + 10f);
             float safeRight = Mathf.Max(18f, (Screen.width - safe.xMax) / uiScale + 10f);
             float safeTop = Mathf.Max(14f, (Screen.height - safe.yMax) / uiScale + 8f);
             float safeBottom = Mathf.Max(18f, safe.yMin / uiScale + 12f);
@@ -468,7 +489,6 @@ namespace HamsterPusher.UI
 
             if (_isGalleryOpen)
             {
-                float safeLeft = Mathf.Max(18f, safe.xMin / uiScale + 10f);
                 DrawTitleGalleryOverlay(vw, vh, safeLeft, safeTop, safeRight, safeBottom);
                 GUI.color = prevColor;
                 GUI.matrix = prevMatrix;
@@ -486,6 +506,14 @@ namespace HamsterPusher.UI
 
             // Floating sparkles & musical notes
             DrawSparkles(vw, vh, t);
+
+            if (_isHowToOpen)
+            {
+                DrawHowToPlayOverlay(vw, vh, safeLeft, safeTop, safeRight, safeBottom);
+                GUI.color = prevColor;
+                GUI.matrix = prevMatrix;
+                return;
+            }
 
             // 2. Cute dancing hamsters on left & right sides
             DrawDancingHamsters(vw, vh, t);
@@ -505,7 +533,14 @@ namespace HamsterPusher.UI
                 DrawCuteLogoBanner(logoRect);
             }
 
-            // 4. Top-right cute Gallery, BGM & SE buttons
+            // 4. Top-left "How to Play" button & Top-right Gallery, BGM, SE buttons
+            if (GUI.Button(new Rect(safeLeft, safeTop + 6f, 148f, 38f), "？ あそびかた", _smallBtnStyle))
+            {
+                _isHowToOpen = true;
+                _howToScroll = Vector2.zero;
+                audioManager?.PlayChuckerHit();
+            }
+
             if (danceGalleryManager == null) danceGalleryManager = FindFirstObjectByType<DanceGalleryManager>();
             if (danceGalleryManager != null)
             {
@@ -605,6 +640,73 @@ namespace HamsterPusher.UI
 
             GUI.color = prevColor;
             GUI.matrix = prevMatrix;
+        }
+
+        private void DrawHowToPlayOverlay(float vw, float vh, float safeLeft, float safeTop, float safeRight, float safeBottom)
+        {
+            float panelW = Mathf.Min(vw - safeLeft - safeRight - 40f, 840f);
+            float panelH = Mathf.Min(vh - safeTop - safeBottom - 40f, 560f);
+            Rect panelRect = new Rect((vw - panelW) * 0.5f, (vh - panelH) * 0.5f, panelW, panelH);
+
+            // Soft shadow
+            Color prev = GUI.color;
+            GUI.color = new Color(0.45f, 0.22f, 0.08f, 0.24f * _fadeAlpha);
+            GUI.DrawTexture(new Rect(panelRect.x + 5f, panelRect.y + 9f, panelRect.width, panelRect.height), _logoBoardTex, ScaleMode.StretchToFill);
+            GUI.color = prev;
+
+            GUI.DrawTexture(panelRect, _logoBoardTex, ScaleMode.StretchToFill);
+
+            Rect inner = new Rect(panelRect.x + 28f, panelRect.y + 20f, panelRect.width - 56f, panelRect.height - 40f);
+            GUILayout.BeginArea(inner);
+
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("★ あそびかた（ハムスター・ダンシング・プッシャー）", _galleryHeaderStyle);
+            if (GUILayout.Button("閉じる ×", _smallBtnStyle, GUILayout.Width(108), GUILayout.Height(36)))
+            {
+                _isHowToOpen = false;
+                audioManager?.PlayChuckerHit();
+            }
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(8);
+            _howToScroll = GUILayout.BeginScrollView(_howToScroll);
+
+            DrawHowToSection("1. きほん操作（コイン投入）",
+                "画面中央をタップまたは長押しすると、左右にスイングする投入口からコインが落ちます！タイミングよく落として、手前のコインを押し出そう！");
+
+            DrawHowToSection("2. ハムダンス抽選（ツインチャッカー）",
+                "手前エッジの下にある光る2つのチャッカーにコインが落ちると、保留（最大10個）が貯まってハムスターがダンス開始！\n種の色は【白 → 青 → 赤 → 虹】の順に期待度アップ！ダンス途中の「保留昇格」もあるよ！");
+
+            DrawHowToSection("3. 赤いコイン ＆ コインタワー",
+                "赤いコインは【1枚＝10枚分】の高額メダル！手前に落とすと一気に+10枚ゲット！\n中当たり・大当たりでは、てっぺんに赤いコインが乗った10段コインタワーが出現します！");
+
+            DrawHowToSection("4. 緑のボール ＆ 収穫ラッシュ（JPC）",
+                "緑のボールを手前に落とすとボーナスコイン＋ゲージが貯まります（横に落ちても奥から戻ってくるので安心！）。\nボールを【7個】集めるか、ダンス抽選でJPCを引くと「ひまわりの種・収穫ラッシュ」突入！継続率80%で、5連達成するとプログレッシブJP獲得！（ハズレからの「おかわり復活」も！）");
+
+            DrawHowToSection("5. ショップ・ミッション・ギャラリー",
+                "・ケージショップ：増やしたコインで回し車や宝箱を置くと、ボール出現UPやJP加算UPのボーナスが付きます！\n・ミッション：目標を達成して報酬コインをもらおう！\n・ギャラリー：解放したポーズをタイトル画面から「動画／イラスト」両方でゆっくり鑑賞できます♪");
+
+            GUILayout.EndScrollView();
+
+            GUILayout.Space(8);
+            GUILayout.BeginHorizontal();
+            GUILayout.FlexibleSpace();
+            if (GUILayout.Button("わかった！閉じる", _modeActiveBtnStyle, GUILayout.Width(220), GUILayout.Height(42)))
+            {
+                _isHowToOpen = false;
+                audioManager?.PlayChuckerHit();
+            }
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+
+            GUILayout.EndArea();
+        }
+
+        private void DrawHowToSection(string title, string body)
+        {
+            GUILayout.Label(title, _howToTitleStyle);
+            GUILayout.Label(body, _howToBodyStyle);
+            GUILayout.Space(10);
         }
 
         private void DrawTitleGalleryOverlay(float vw, float vh, float safeLeft, float safeTop, float safeRight, float safeBottom)
