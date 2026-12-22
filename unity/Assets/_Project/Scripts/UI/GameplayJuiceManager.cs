@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HamsterPusher.Lottery;
 using UnityEngine;
 
 namespace HamsterPusher.UI
@@ -25,6 +26,8 @@ namespace HamsterPusher.UI
         public static GameplayJuiceManager Instance { get; private set; }
 
         [SerializeField] private Camera targetCamera;
+
+        private JpcRushController _cachedJpc;
 
         public bool VibrationEnabled { get; private set; } = true;
 
@@ -355,6 +358,12 @@ namespace HamsterPusher.UI
 
             float uiScale = Screen.height / VirtualHeight;
             float vw = Screen.width / uiScale;
+            Rect safe = Screen.safeArea;
+            float safeRight = Mathf.Max(14f, (Screen.width - safe.xMax) / uiScale + 8f);
+            float safeBottom = Mathf.Max(10f, safe.yMin / uiScale + 6f);
+
+            if (_cachedJpc == null) _cachedJpc = FindFirstObjectByType<JpcRushController>();
+            bool isRushActive = _cachedJpc != null && _cachedJpc.IsRushActive;
 
             Matrix4x4 prevMatrix = GUI.matrix;
             Color prevColor = GUI.color;
@@ -392,49 +401,64 @@ namespace HamsterPusher.UI
                 GUI.color = Color.white;
             }
 
-            // 3. Fast Payout Count-up badge (top-center)
+            // 3. Fast Payout Count-up badge (top-center normally; right-side below combo during JPC Rush so it never overlaps Rush header or monitor)
             if (_payoutHideTimer > 0f && _payoutTarget > 0)
             {
                 float alpha = Mathf.Clamp01(_payoutHideTimer * 1.5f);
                 float pulse = 1f + Mathf.Sin(Time.unscaledTime * 16f) * 0.03f;
-                float w = 250f * pulse;
-                float h = 46f * pulse;
-                Rect r = new Rect((vw - w) * 0.5f, 18f, w, h);
+                float w = 240f * pulse;
+                float h = 44f * pulse;
+                Rect r = isRushActive
+                    ? new Rect(vw - safeRight - w - 6f, 404f - (h - 44f) * 0.5f, w, h)
+                    : new Rect((vw - w) * 0.5f, 18f, w, h);
                 GUI.color = new Color(1f, 1f, 1f, alpha);
                 GUI.DrawTexture(r, _payoutTex, ScaleMode.StretchToFill);
                 GUI.Label(r, $"PAYOUT  +{Mathf.RoundToInt(_payoutDisplay):N0}枚", _payoutStyle);
                 GUI.color = Color.white;
             }
 
-            // 4. Center Cut-in Banner
+            // 4. Cut-in Banner (center normally; docked slim at bottom above guide bar during JPC Rush so zoomed hamster monitor is 100% clear!)
             if (_bannerTimer > 0f)
             {
-                DrawCutInBanner(vw);
+                DrawCutInBanner(vw, isRushActive, safeBottom);
             }
 
             GUI.color = prevColor;
             GUI.matrix = prevMatrix;
         }
 
-        private void DrawCutInBanner(float vw)
+        private void DrawCutInBanner(float vw, bool isRushActive, float safeBottom)
         {
             float elapsed = _bannerDuration - _bannerTimer;
             float popIn = Mathf.Clamp01(elapsed / 0.18f);
             float fadeOut = Mathf.Clamp01(_bannerTimer / 0.30f);
-            float scale = Mathf.Lerp(0.65f, 1.0f, Mathf.Sin(popIn * Mathf.PI * 0.5f));
+            float scale = Mathf.Lerp(0.70f, 1.0f, Mathf.Sin(popIn * Mathf.PI * 0.5f));
             float alpha = Mathf.Min(popIn * 2f, fadeOut);
 
             Color tint = GetBannerTint(_bannerTheme);
-            float w = Mathf.Min(vw - 120f, 580f) * scale;
-            float h = 98f * scale;
-            Rect r = new Rect((vw - w) * 0.5f, VirtualHeight * 0.34f - h * 0.5f, w, h);
+            float baseW = isRushActive ? Mathf.Min(vw - 140f, 520f) : Mathf.Min(vw - 120f, 580f);
+            float baseH = isRushActive ? 68f : 98f;
+            float w = baseW * scale;
+            float h = baseH * scale;
+            float centerY = isRushActive
+                ? (VirtualHeight - safeBottom - 84f)
+                : (VirtualHeight * 0.34f);
+
+            Rect r = new Rect((vw - w) * 0.5f, centerY - h * 0.5f, w, h);
+
+            int titleFont = isRushActive ? 22 : 30;
+            int subFont = isRushActive ? 14 : 17;
+            _bannerTitleStyle.fontSize = titleFont;
+            _bannerTitleShadowStyle.fontSize = titleFont;
+            _bannerSubStyle.fontSize = subFont;
 
             GUI.color = new Color(tint.r, tint.g, tint.b, alpha);
             GUI.DrawTexture(r, _bannerTex, ScaleMode.StretchToFill);
 
             GUI.color = new Color(1f, 1f, 1f, alpha);
-            Rect titleR = new Rect(r.x + 12f, r.y + 10f, r.width - 24f, r.height * 0.54f);
-            Rect subR = new Rect(r.x + 12f, r.y + r.height * 0.54f, r.width - 24f, r.height * 0.36f);
+            float padTop = isRushActive ? 5f : 10f;
+            Rect titleR = new Rect(r.x + 12f, r.y + padTop, r.width - 24f, r.height * 0.52f);
+            Rect subR = new Rect(r.x + 12f, r.y + r.height * 0.54f, r.width - 24f, r.height * 0.38f);
 
             GUI.Label(new Rect(titleR.x + 2f, titleR.y + 2f, titleR.width, titleR.height), _bannerTitle, _bannerTitleShadowStyle);
             GUI.Label(titleR, _bannerTitle, _bannerTitleStyle);
