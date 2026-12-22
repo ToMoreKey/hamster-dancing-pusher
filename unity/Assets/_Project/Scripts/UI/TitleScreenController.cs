@@ -515,6 +515,14 @@ namespace HamsterPusher.UI
                 return;
             }
 
+            if (saveDataManager != null && saveDataManager.PendingDailyBonusCoins > 0)
+            {
+                DrawDailyBonusOverlay(vw, vh);
+                GUI.color = prevColor;
+                GUI.matrix = prevMatrix;
+                return;
+            }
+
             // 2. Cute dancing hamsters on left & right sides
             DrawDancingHamsters(vw, vh, t);
 
@@ -675,16 +683,16 @@ namespace HamsterPusher.UI
                 "画面中央をタップまたは長押しすると、左右にスイングする投入口からコインが落ちます！タイミングよく落として、手前のコインを押し出そう！");
 
             DrawHowToSection("2. ハムダンス抽選（ツインチャッカー）",
-                "手前エッジの下にある光る2つのチャッカーにコインが落ちると、保留（最大10個）が貯まってハムスターがダンス開始！\n種の色は【白 → 青 → 赤 → 虹】の順に期待度アップ！ダンス途中の「保留昇格」もあるよ！");
+                "手前エッジの下にある光る2つのチャッカーにコインが落ちると、保留（最大5個）が貯まってハムスターがダンス開始！\n種の色は【白 → 青 → 赤 → 虹】の順に期待度アップ！ダンス途中の「保留昇格」もあるよ！");
 
-            DrawHowToSection("3. 赤いコイン ＆ コインタワー",
-                "赤いコインは【1枚＝10枚分】の高額メダル！手前に落とすと一気に+10枚ゲット！\n中当たり・大当たりでは、てっぺんに赤いコインが乗った10段コインタワーが出現します！");
+            DrawHowToSection("3. 赤い「10」コイン ＆ コインタワー",
+                "表面に「10」と刻まれた赤いコインは【1枚＝10枚分】の高額メダル！手前に落とすと一気に+10枚ゲット！\n中当たり・大当たりやボール道中ボーナスで、てっぺんに赤いコインが乗った10段コインタワーが出現します！");
 
             DrawHowToSection("4. 緑のボール ＆ 収穫ラッシュ（JPC）",
-                "緑のボールを手前に落とすとボーナスコイン＋ゲージが貯まります（横に落ちても奥から戻ってくるので安心！）。\nボールを【7個】集めるか、ダンス抽選でJPCを引くと「ひまわりの種・収穫ラッシュ」突入！継続率80%で、5連達成するとプログレッシブJP獲得！（ハズレからの「おかわり復活」も！）");
+                "緑のボールを手前に落とすとボーナスコイン＋ゲージが貯まります（横に落ちても奥から戻ってくるので安心！）。\n3個目・5個目で道中ボーナス（コインタワー等）が発生し、【7個】集めると保留に関係なく即「ひまわりの種・収穫ラッシュ」へ突入！5連達成でプログレッシブJP獲得！");
 
-            DrawHowToSection("5. ショップ・ミッション・ギャラリー",
-                "・ケージショップ：増やしたコインで回し車や宝箱を置くと、ボール出現UPやJP加算UPのボーナスが付きます！\n・ミッション：目標を達成して報酬コインをもらおう！\n・ギャラリー：解放したポーズをタイトル画面から「動画／イラスト」両方でゆっくり鑑賞できます♪");
+            DrawHowToSection("5. なかよしランク・ショップ・ミッション・ギャラリー",
+                "・なかよしランク：遊ぶほどランクUP！自然回復上限やJP初期値がどんどん増えます！\n・ケージショップ：回し車や宝箱を置くと、ボール出現UPやJP加算UPのボーナス付き！\n・ミッション＆ギャラリー：報酬コインを集めたり、解放したポーズを動画／イラスト両方で鑑賞できます♪");
 
             GUILayout.EndScrollView();
 
@@ -700,6 +708,38 @@ namespace HamsterPusher.UI
             GUILayout.EndHorizontal();
 
             GUILayout.EndArea();
+        }
+
+        private void DrawDailyBonusOverlay(float vw, float vh)
+        {
+            float w = Mathf.Min(vw - 80f, 520f);
+            float h = 270f;
+            Rect r = new Rect((vw - w) * 0.5f, (vh - h) * 0.5f, w, h);
+
+            Color prev = GUI.color;
+            GUI.color = new Color(0.45f, 0.22f, 0.08f, 0.28f * _fadeAlpha);
+            GUI.DrawTexture(new Rect(r.x + 5f, r.y + 9f, r.width, r.height), _logoBoardTex, ScaleMode.StretchToFill);
+            GUI.color = prev;
+
+            GUI.DrawTexture(r, _logoBoardTex, ScaleMode.StretchToFill);
+
+            float ribW = 340f;
+            Rect ribR = new Rect(r.x + (w - ribW) * 0.5f, r.y - 18f, ribW, 38f);
+            GUI.DrawTexture(ribR, _topRibbonTex, ScaleMode.StretchToFill);
+            GUI.Label(ribR, "★  デイリーログインボーナス  ★", _topRibbonStyle);
+
+            Rect bodyR = new Rect(r.x + 24f, r.y + 38f, w - 48f, 128f);
+            string msg = $"おかえりなさい！（連続 {saveDataManager.CurrentLoginStreak} 日目）\n\n"
+                       + $"今日のひまわりの種ボーナス\n"
+                       + $"+{saveDataManager.PendingDailyBonusCoins:N0} コインをプレゼント！";
+            GUI.Label(bodyR, msg, _recordStyle);
+
+            Rect okR = new Rect(r.x + (w - 230f) * 0.5f, r.y + h - 72f, 230f, 48f);
+            if (GUI.Button(okR, "★ うけとる！", _modeActiveBtnStyle))
+            {
+                saveDataManager.ConsumeDailyBonusNotice();
+                audioManager?.PlayBigWin();
+            }
         }
 
         private void DrawHowToSection(string title, string body)

@@ -11,6 +11,9 @@ namespace HamsterPusher.Editor
     public static class AndroidBuildHelper
     {
         private const string MainScenePath = "Assets/_Project/Scenes/M1_PhysicsPrototype.unity";
+        private const string VideoDir = "Assets/_Project/Art/Videos/Hamster";
+        private const string HamsterIconSourcePath = "Assets/_Project/Art/Sprites/Hamster/hamster_dance.png";
+        private const string AppIconPath = "Assets/_Project/Art/Sprites/UI/app_icon.png";
         private const string OutputDir = "Builds/Android";
         private const string AsciiGradleHome = @"C:\dev\.gradle";
         private const string AsciiTempDir = @"C:\dev\.tmp";
@@ -38,6 +41,56 @@ namespace HamsterPusher.Editor
                 packageId: ProdPackageId,
                 productName: ProdProductName,
                 apkFileName: "hamster-dancing-pusher-release.apk");
+        }
+
+        [MenuItem("HamsterPusher/Optimize Videos for Android APK (Lightweight)")]
+        public static void OptimizeVideosForAndroid()
+        {
+            if (!Directory.Exists(VideoDir))
+            {
+                EditorUtility.DisplayDialog("Videos Not Found", $"動画フォルダが見つかりません:\n{VideoDir}", "OK");
+                return;
+            }
+
+            string[] files = Directory.GetFiles(VideoDir, "*.mp4");
+            int updated = 0;
+            for (int i = 0; i < files.Length; i++)
+            {
+                string assetPath = files[i].Replace("\\", "/");
+                var importer = AssetImporter.GetAtPath(assetPath) as VideoClipImporter;
+                if (importer == null) continue;
+
+                var settings = importer.GetTargetSettings("Android");
+                settings.enableTranscoding = true;
+                settings.codec = VideoCodec.H264;
+                settings.bitrateMode = VideoBitrateMode.Low;
+                settings.resizeMode = VideoResizeMode.HalfRes;
+                settings.aspectRatio = VideoTranscodeAspectRatio.NoScaling;
+                importer.SetTargetSettings("Android", settings);
+                importer.SaveAndReimport();
+                updated++;
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[HamsterPusher] Optimized {updated} video clips for Android APK (H264 / Low Bitrate / HalfRes).");
+            EditorUtility.DisplayDialog(
+                "Android Video Optimization Complete",
+                $"Android 向けに {updated} 本の動画インポート設定を軽量化しました（H.264 / Low / HalfRes）。\n次回の APK ビルドから容量が大幅に軽くなります！",
+                "OK");
+        }
+
+        public static void EnsureAndroidAppIcon()
+        {
+            Texture2D iconTex = AssetDatabase.LoadAssetAtPath<Texture2D>(AppIconPath);
+            if (iconTex == null)
+            {
+                iconTex = CabinetArtFactory.GenerateAppIcon(HamsterIconSourcePath, AppIconPath);
+            }
+            if (iconTex != null)
+            {
+                PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { iconTex }, IconKind.Any);
+                PlayerSettings.SetIcons(NamedBuildTarget.Android, new[] { iconTex }, IconKind.Any);
+            }
         }
 
         private static void BuildApkInternal(bool isTestBuild, string packageId, string productName, string apkFileName)
@@ -92,6 +145,7 @@ namespace HamsterPusher.Editor
 
                 PlayerSettings.productName = productName;
                 PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, packageId);
+                EnsureAndroidAppIcon();
                 PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
                 PlayerSettings.allowedAutorotateToPortrait = false;
                 PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;

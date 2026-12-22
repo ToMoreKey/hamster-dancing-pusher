@@ -179,7 +179,7 @@ namespace HamsterPusher.Editor
             return mesh;
         }
 
-        public static void GenerateCoinTextures(string albedoPath, string normalPath, Color baseTint, Color accentTint)
+        public static void GenerateCoinTextures(string albedoPath, string normalPath, Color baseTint, Color accentTint, bool embossTenDigit = false)
         {
             const int size = 256;
             var heightMap = new float[size * size];
@@ -208,17 +208,38 @@ namespace HamsterPusher.Editor
                         float dots = Mathf.Sin(ang * 24f);
                         if (dots > 0.35f) h = 0.75f;
                     }
-                    // Center cute hamster paw / star emblem
-                    else if (r <= 0.52f)
+                    // Center emblem: crisp "10" for high-value red coin, or cute paw for normal coin
+                    else if (r <= 0.58f)
                     {
-                        // Main pad
-                        float padDist = Vector2.Distance(new Vector2(u, v + 0.10f), Vector2.zero);
-                        if (padDist < 0.22f) h = 0.88f;
+                        if (embossTenDigit)
+                        {
+                            // "1" on the left (u around -0.26)
+                            bool stem1 = u > -0.34f && u < -0.18f && v > -0.34f && v < 0.34f;
+                            bool cap1 = u > -0.42f && u < -0.18f && v > 0.18f && v < 0.34f;
+                            bool base1 = u > -0.42f && u < -0.10f && v > -0.34f && v < -0.20f;
 
-                        // 3 toe beans
-                        if (Vector2.Distance(new Vector2(u, v), new Vector2(-0.18f, 0.18f)) < 0.095f) h = 0.88f;
-                        if (Vector2.Distance(new Vector2(u, v), new Vector2(0.00f, 0.25f)) < 0.10f) h = 0.88f;
-                        if (Vector2.Distance(new Vector2(u, v), new Vector2(0.18f, 0.18f)) < 0.095f) h = 0.88f;
+                            // "0" on the right (centered at u = +0.20, v = 0)
+                            float dx0 = (u - 0.20f) / 0.24f;
+                            float dy0 = v / 0.33f;
+                            float d0 = Mathf.Sqrt(dx0 * dx0 + dy0 * dy0);
+                            bool ring0 = d0 <= 1.0f && d0 >= 0.46f;
+
+                            if (stem1 || cap1 || base1 || ring0)
+                            {
+                                h = 0.94f;
+                            }
+                        }
+                        else if (r <= 0.52f)
+                        {
+                            // Main pad
+                            float padDist = Vector2.Distance(new Vector2(u, v + 0.10f), Vector2.zero);
+                            if (padDist < 0.22f) h = 0.88f;
+
+                            // 3 toe beans
+                            if (Vector2.Distance(new Vector2(u, v), new Vector2(-0.18f, 0.18f)) < 0.095f) h = 0.88f;
+                            if (Vector2.Distance(new Vector2(u, v), new Vector2(0.00f, 0.25f)) < 0.10f) h = 0.88f;
+                            if (Vector2.Distance(new Vector2(u, v), new Vector2(0.18f, 0.18f)) < 0.095f) h = 0.88f;
+                        }
                     }
 
                     heightMap[y * size + x] = h;
@@ -253,6 +274,102 @@ namespace HamsterPusher.Editor
             normalTex.Apply();
             SavePng(normalTex, normalPath, isNormalMap: true);
             Object.DestroyImmediate(normalTex);
+        }
+
+        /// <summary>
+        /// 既存の可愛いハムスター透過PNGとひまわりクリーム背景＋ゴールド枠を合成し、
+        /// Android ホーム画面用の 512x512 アプリアイコンを自動生成する。
+        /// </summary>
+        public static Texture2D GenerateAppIcon(string sourceHamsterAssetPath, string outputIconAssetPath)
+        {
+            const int size = 512;
+            var icon = new Texture2D(size, size, TextureFormat.RGBA32, false);
+
+            // 1. Warm sunflower radial gradient + cute sunburst + golden ring frame
+            Color centerCol = new Color(1.00f, 0.97f, 0.82f, 1f);
+            Color edgeCol = new Color(1.00f, 0.74f, 0.26f, 1f);
+            Color rayCol = new Color(1.00f, 0.88f, 0.44f, 1f);
+            Color goldRim = new Color(0.98f, 0.76f, 0.16f, 1f);
+            Color chocoRim = new Color(0.42f, 0.21f, 0.08f, 1f);
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = (x / (float)(size - 1)) * 2f - 1f;
+                    float v = (y / (float)(size - 1)) * 2f - 1f;
+                    float r = Mathf.Sqrt(u * u + v * v);
+                    float ang = Mathf.Atan2(v, u);
+
+                    Color c = Color.Lerp(centerCol, edgeCol, Mathf.Clamp01(r * 0.88f));
+                    float ray = Mathf.Sin(ang * 12f);
+                    if (ray > 0f)
+                    {
+                        c = Color.Lerp(c, rayCol, ray * 0.28f);
+                    }
+
+                    // Cute circular frame near outer border
+                    if (r > 0.88f && r < 0.96f)
+                    {
+                        c = goldRim;
+                    }
+                    else if ((r >= 0.85f && r <= 0.88f) || r >= 0.96f)
+                    {
+                        c = chocoRim;
+                    }
+
+                    icon.SetPixel(x, y, c);
+                }
+            }
+
+            // 2. Composite cute hamster sprite centered on the icon
+            if (File.Exists(sourceHamsterAssetPath))
+            {
+                byte[] pngBytes = File.ReadAllBytes(sourceHamsterAssetPath);
+                var src = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                if (src.LoadImage(pngBytes))
+                {
+                    int sw = src.width;
+                    int sh = src.height;
+                    int margin = 44;
+                    int drawSize = size - margin * 2;
+                    for (int dy = 0; dy < drawSize; dy++)
+                    {
+                        float sv = dy / (float)(drawSize - 1);
+                        for (int dx = 0; dx < drawSize; dx++)
+                        {
+                            float su = dx / (float)(drawSize - 1);
+                            Color sc = src.GetPixelBilinear(su, sv);
+                            if (sc.a > 0.01f)
+                            {
+                                int tx = margin + dx;
+                                int ty = margin + dy;
+                                Color bg = icon.GetPixel(tx, ty);
+                                Color blended = Color.Lerp(bg, new Color(sc.r, sc.g, sc.b, 1f), sc.a);
+                                blended.a = 1f;
+                                icon.SetPixel(tx, ty, blended);
+                            }
+                        }
+                    }
+                }
+                Object.DestroyImmediate(src);
+            }
+
+            icon.Apply();
+            SavePng(icon, outputIconAssetPath, isNormalMap: false);
+            Object.DestroyImmediate(icon);
+
+            var importer = AssetImporter.GetAtPath(outputIconAssetPath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.maxTextureSize = 512;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(outputIconAssetPath);
         }
 
         public static void GenerateDeckTexture(string path, Color darkColor, Color lightColor, bool diamondPattern)

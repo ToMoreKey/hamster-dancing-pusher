@@ -24,9 +24,9 @@ namespace HamsterPusher.Core
         private float _recoverTimer;
         private float _nextRescueAllowedTime;
 
-        public int AutoRecoverCap => autoRecoverCap;
+        public int AutoRecoverCap => autoRecoverCap + (sessionState != null ? sessionState.RankRecoverCapBonus : 0);
         public int RescueBonusCoins => rescueBonusCoins;
-        public float SecondsUntilNextRecover => sessionState != null && sessionState.PlayerCoins < autoRecoverCap
+        public float SecondsUntilNextRecover => sessionState != null && sessionState.PlayerCoins < AutoRecoverCap
             ? Mathf.Max(0f, recoverIntervalSeconds - _recoverTimer)
             : 0f;
         public float RescueCooldownRemaining => Mathf.Max(0f, _nextRescueAllowedTime - Time.unscaledTime);
@@ -50,13 +50,14 @@ namespace HamsterPusher.Core
         {
             if (sessionState == null || saveDataManager == null) return;
             if (!saveDataManager.HasLoadedSaveFile || saveDataManager.LoadedLastSavedUtcTicks <= 0) return;
-            if (sessionState.PlayerCoins >= autoRecoverCap) return;
+            int cap = AutoRecoverCap;
+            if (sessionState.PlayerCoins >= cap) return;
 
             TimeSpan elapsed = DateTime.UtcNow - new DateTime(saveDataManager.LoadedLastSavedUtcTicks, DateTimeKind.Utc);
             if (elapsed.TotalSeconds < recoverIntervalSeconds) return;
 
             int recoverable = Mathf.FloorToInt((float)(elapsed.TotalSeconds / recoverIntervalSeconds));
-            int need = autoRecoverCap - sessionState.PlayerCoins;
+            int need = cap - sessionState.PlayerCoins;
             int grant = Mathf.Clamp(recoverable, 0, need);
 
             if (grant > 0)
@@ -71,7 +72,7 @@ namespace HamsterPusher.Core
         {
             if (sessionState == null) return;
 
-            if (sessionState.PlayerCoins >= autoRecoverCap)
+            if (sessionState.PlayerCoins >= AutoRecoverCap)
             {
                 _recoverTimer = 0f;
                 return;

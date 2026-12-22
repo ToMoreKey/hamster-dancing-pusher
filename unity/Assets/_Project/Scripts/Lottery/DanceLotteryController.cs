@@ -70,6 +70,33 @@ namespace HamsterPusher.Lottery
             sessionState.TryEnqueueLotteryTicket(ticket, countAsChuckerHit: false);
         }
 
+        /// <summary>
+        /// ボール7個達成時に保留キューや現在ダンス中に関係なく即座に収穫ラッシュ（JPC）へ割り込み突入する。
+        /// 残っている保留チケットは消さずに温存し、ラッシュ終了後に自動で消化再開される。
+        /// </summary>
+        public void InterruptForGuaranteedJpc()
+        {
+            if (jpcRushController == null) return;
+            if (jpcRushController.IsRushActive)
+            {
+                // すでにラッシュ中なら次のJPC確定チケットを積んでおく
+                EnqueueDebugTicket(DanceOutcomeType.JpcTrigger);
+                return;
+            }
+
+            if (_activeRoutine != null)
+            {
+                StopCoroutine(_activeRoutine);
+                _activeRoutine = null;
+            }
+
+            CurrentTicket = null;
+            CurrentPhase = LotteryPhase.Idle;
+            LastResultBanner = "ボール7個達成！即・収穫ラッシュ突入！";
+            OnPoseRevealed?.Invoke(HamsterActorState.PoseJpc);
+            jpcRushController.StartRush();
+        }
+
         private IEnumerator RunDanceSequence(LotteryTicket ticket)
         {
             CurrentTicket = ticket;

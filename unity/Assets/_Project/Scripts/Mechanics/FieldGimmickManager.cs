@@ -170,12 +170,27 @@ namespace HamsterPusher.Mechanics
             if (newCount >= required)
             {
                 sessionState.ResetCollectedBalls();
-                GameplayJuiceManager.Instance?.ShowBanner("★ ボール7個コンプリート！！ ★", "確定・ひまわりの種 収穫ラッシュ突入！！", BannerTheme.Jpc, 2.6f);
+                GameplayJuiceManager.Instance?.ShowBanner("★ ボール7個コンプリート！！ ★", "保留に関係なく即・収穫ラッシュ突入！！", BannerTheme.Jpc, 2.6f);
                 TriggerGuaranteedJpcFromBalls();
+            }
+            else if (newCount == 3)
+            {
+                int milestoneBonus = 30;
+                sessionState.AddWonCoins(milestoneBonus);
+                SpawnCoinTower();
+                GameplayJuiceManager.Instance?.ShowBanner("★ ボール3個達成！道中ボーナス！ ★", $"コインタワー出現 ＆ +{bonus + milestoneBonus}枚！", BannerTheme.Big, 2.2f);
+            }
+            else if (newCount == 5)
+            {
+                int milestoneBonus = 50;
+                sessionState.AddWonCoins(milestoneBonus);
+                SpawnCoinTower();
+                TrySpawnBall();
+                GameplayJuiceManager.Instance?.ShowBanner("★ ボール5個達成！あと2個でJPC！ ★", $"コインタワー＋追加ボール ＆ +{bonus + milestoneBonus}枚！", BannerTheme.Big, 2.2f);
             }
             else
             {
-                GameplayJuiceManager.Instance?.ShowBanner($"ボール獲得！ ({newCount} / {required})", $"+{bonus}枚ボーナス！7個でJPC確定！", BannerTheme.Medium, 1.8f);
+                GameplayJuiceManager.Instance?.ShowBanner($"ボール獲得！ ({newCount} / {required})", $"+{bonus}枚ボーナス！7個で即JPC！", BannerTheme.Medium, 1.8f);
             }
 
             // フィールドにボールが0個になったら1個補充して常に目標が見える状態を維持
@@ -190,21 +205,13 @@ namespace HamsterPusher.Mechanics
             audioManager?.PlayJpcStart();
             vfxManager?.PlayStageBurst(65);
 
-            if (jpcRushController != null && !jpcRushController.IsRushActive)
+            if (lotteryController != null)
             {
-                if (lotteryController != null && lotteryController.CurrentPhase == DanceLotteryController.LotteryPhase.Idle)
-                {
-                    jpcRushController.StartRush();
-                }
-                else
-                {
-                    // 通常ダンス中ならJPC確定チケットをキューへ積む
-                    lotteryController?.EnqueueDebugTicket(DanceOutcomeType.JpcTrigger);
-                }
+                lotteryController.InterruptForGuaranteedJpc();
             }
-            else
+            else if (jpcRushController != null && !jpcRushController.IsRushActive)
             {
-                lotteryController?.EnqueueDebugTicket(DanceOutcomeType.JpcTrigger);
+                jpcRushController.StartRush();
             }
         }
 

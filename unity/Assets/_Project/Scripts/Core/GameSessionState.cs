@@ -11,7 +11,7 @@ namespace HamsterPusher.Core
         [SerializeField] private int initialPlayerCoins = 200;
         [SerializeField] private float initialProgressiveJp = 500f;
         [SerializeField] private float jpIncrementPerInsert = 0.5f;
-        [SerializeField] private int maxLotteryStock = 10;
+        [SerializeField] private int maxLotteryStock = 5;
 
         private readonly List<LotteryTicket> _reserveQueue = new List<LotteryTicket>(16);
         private CageShopManager _cachedShop;
@@ -28,6 +28,47 @@ namespace HamsterPusher.Core
         public int TotalJpcTriggered { get; private set; }
         public int BestRushStreak { get; private set; }
         public int CollectedBalls { get; private set; }
+
+        // なかよし度（ハムスターランク Lv.1〜10）
+        private static readonly int[] RankExpThresholds = { 0, 120, 320, 650, 1150, 1850, 2800, 4100, 5800, 8000 };
+        private static readonly string[] RankTitles =
+        {
+            "見習いハム", "もぐもぐハム", "元気ダンサー", "リズムハム", "ひまわりスター",
+            "キラキラハム", "フィーバーハム", "ゴールデンハム", "伝説のダンサー", "伝説のハム王"
+        };
+
+        public int HamsterExp => TotalInsertedCoins + TotalWonCoins + TotalDancesCompleted * 15;
+
+        public int HamsterRank
+        {
+            get
+            {
+                int exp = HamsterExp;
+                int rank = 1;
+                for (int i = 1; i < RankExpThresholds.Length; i++)
+                {
+                    if (exp >= RankExpThresholds[i]) rank = i + 1;
+                }
+                return rank;
+            }
+        }
+
+        public string HamsterRankTitle => RankTitles[Mathf.Clamp(HamsterRank - 1, 0, RankTitles.Length - 1)];
+
+        public float HamsterRankProgress01
+        {
+            get
+            {
+                int r = HamsterRank;
+                if (r >= RankExpThresholds.Length) return 1f;
+                int prev = RankExpThresholds[r - 1];
+                int next = RankExpThresholds[r];
+                return Mathf.Clamp01((HamsterExp - prev) / (float)Mathf.Max(1, next - prev));
+            }
+        }
+
+        public int RankRecoverCapBonus => (HamsterRank - 1) * 10;
+        public float RankJpBaseBonus => (HamsterRank - 1) * 25f;
 
         public event Action OnStateChanged;
         public event Action<LotteryTicket> OnTicketEnqueued;
@@ -142,7 +183,7 @@ namespace HamsterPusher.Core
         public int ConsumeProgressiveJp()
         {
             int awarded = Mathf.Max(0, Mathf.FloorToInt(ProgressiveJp));
-            ProgressiveJp = initialProgressiveJp;
+            ProgressiveJp = initialProgressiveJp + RankJpBaseBonus;
             OnStateChanged?.Invoke();
             return awarded;
         }

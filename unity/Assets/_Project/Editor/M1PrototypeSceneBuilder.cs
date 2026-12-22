@@ -66,8 +66,9 @@ namespace HamsterPusher.Editor
             CabinetArtFactory.GenerateCoinTextures(
                 TextureDir + "/Tex_CoinHigh_Albedo.png",
                 TextureDir + "/Tex_CoinHigh_Normal.png",
-                new Color(0.88f, 0.16f, 0.24f),
-                new Color(1.00f, 0.48f, 0.52f));
+                new Color(0.86f, 0.14f, 0.22f),
+                new Color(1.00f, 0.92f, 0.42f),
+                embossTenDigit: true);
             CabinetArtFactory.GenerateDeckTexture(
                 TextureDir + "/Tex_PusherDeck.png",
                 new Color(0.11f, 0.20f, 0.36f),
@@ -110,7 +111,7 @@ namespace HamsterPusher.Editor
             var matHamsterPink = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterPink.mat", new Color(0.96f, 0.58f, 0.65f), 0.0f, 0.3f);
             var matGold = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_HamsterGold.mat", new Color(1.0f, 0.84f, 0.15f), 0.92f, 0.85f);
             var matMirrorBall = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_MirrorBall.mat", new Color(0.85f, 0.95f, 1.0f), 0.95f, 0.95f, emissionColor: new Color(0.75f, 0.90f, 1.0f) * 1.4f);
-            var matFieldBall = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_FieldBall.mat", new Color(0.20f, 0.92f, 0.72f), 0.78f, 0.88f, emissionColor: new Color(0.15f, 0.85f, 0.65f) * 1.35f);
+            var matFieldBall = CreateOrUpdateUrpMaterial(MaterialDir + "/Mat_FieldBall.mat", new Color(0.22f, 0.96f, 0.78f), 0.85f, 0.94f, emissionColor: new Color(0.20f, 0.98f, 0.76f) * 1.95f);
             var texVfxGlow = AssetDatabase.LoadAssetAtPath<Texture2D>(TextureDir + "/Tex_VfxGlow.png");
             var matVfxParticle = CreateOrUpdateParticleMaterial(MaterialDir + "/Mat_VfxParticle.mat", texVfxGlow);
 
@@ -453,6 +454,7 @@ namespace HamsterPusher.Editor
             SetObjectArrayField(cabinetLightController, "marqueeLedRenderers", marqueeLedList.ToArray());
             SetObjectArrayField(cabinetLightController, "sideLedRenderers", sideLedList.ToArray());
 
+            SetField(sessionState, "maxLotteryStock", 5);
             SetField(debugHud, "sessionState", sessionState);
             SetField(debugHud, "coinPool", coinPool);
             SetField(debugHud, "payoutShooter", payoutShooter);
@@ -507,6 +509,9 @@ namespace HamsterPusher.Editor
             // Unused variable suppression
             _ = hamsterStage;
             _ = winZone;
+
+            // Ensure cute Android App Icon is generated & registered
+            AndroidBuildHelper.EnsureAndroidAppIcon();
 
             // Save Scene & Register in Build Settings
             EditorSceneManager.MarkSceneDirty(scene);

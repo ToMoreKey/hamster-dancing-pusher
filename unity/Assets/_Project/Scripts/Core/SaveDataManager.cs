@@ -32,6 +32,8 @@ namespace HamsterPusher.Core
         public string equippedThemeId = CageShopManager.DefaultThemeId;
         public List<string> claimedMissionIds = new List<string>();
         public List<string> unlockedGalleryIds = new List<string>();
+        public string lastLoginDateYmd;
+        public int loginStreakDays;
     }
 
     public class SaveDataManager : MonoBehaviour
@@ -50,6 +52,16 @@ namespace HamsterPusher.Core
 
         public long LoadedLastSavedUtcTicks { get; private set; }
         public bool HasLoadedSaveFile { get; private set; }
+        public int PendingDailyBonusCoins { get; private set; }
+        public int CurrentLoginStreak { get; private set; }
+
+        private string _lastLoginDateYmd;
+        private int _loginStreakDays;
+
+        public void ConsumeDailyBonusNotice()
+        {
+            PendingDailyBonusCoins = 0;
+        }
 
         private void Awake()
         {
@@ -59,11 +71,29 @@ namespace HamsterPusher.Core
         private void Start()
         {
             Load();
+            CheckDailyLoginBonus();
             if (sessionState != null)
             {
                 sessionState.OnStateChanged += MarkDirty;
             }
             _nextAutoSaveTime = Time.unscaledTime + autoSaveIntervalSeconds;
+        }
+
+        private void CheckDailyLoginBonus()
+        {
+            if (sessionState == null) return;
+            string today = DateTime.Now.ToString("yyyy-MM-dd");
+            if (_lastLoginDateYmd == today) return;
+
+            string yesterday = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
+            _loginStreakDays = (_lastLoginDateYmd == yesterday) ? (_loginStreakDays + 1) : 1;
+            _lastLoginDateYmd = today;
+
+            int bonus = Mathf.Min(500, 150 + _loginStreakDays * 50);
+            CurrentLoginStreak = _loginStreakDays;
+            PendingDailyBonusCoins = bonus;
+            sessionState.AddDebugCoins(bonus);
+            Save();
         }
 
         private void OnDestroy()
@@ -161,6 +191,10 @@ namespace HamsterPusher.Core
 
                 if (danceGalleryManager == null) danceGalleryManager = FindFirstObjectByType<DanceGalleryManager>();
                 danceGalleryManager?.ApplyLoadedUnlockedIds(data.unlockedGalleryIds);
+
+                _lastLoginDateYmd = data.lastLoginDateYmd;
+                _loginStreakDays = Mathf.Max(0, data.loginStreakDays);
+                CurrentLoginStreak = _loginStreakDays;
             }
             catch (Exception ex)
             {
@@ -197,7 +231,9 @@ namespace HamsterPusher.Core
                     equippedRightItemId = cageShopManager != null ? cageShopManager.EquippedRightId : CageShopManager.DefaultRightId,
                     equippedThemeId = cageShopManager != null ? cageShopManager.EquippedThemeId : CageShopManager.DefaultThemeId,
                     claimedMissionIds = missionManager != null ? missionManager.ExportClaimedIds() : new List<string>(),
-                    unlockedGalleryIds = danceGalleryManager != null ? danceGalleryManager.ExportUnlockedIds() : new List<string>()
+                    unlockedGalleryIds = danceGalleryManager != null ? danceGalleryManager.ExportUnlockedIds() : new List<string>(),
+                    lastLoginDateYmd = _lastLoginDateYmd,
+                    loginStreakDays = _loginStreakDays
                 };
 
                 string json = JsonUtility.ToJson(data, true);
