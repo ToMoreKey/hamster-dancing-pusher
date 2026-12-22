@@ -73,6 +73,7 @@ namespace HamsterPusher.UI
         private GUIStyle _popupShadowStyle;
         private GUIStyle _comboStyle;
         private GUIStyle _bannerTitleStyle;
+        private GUIStyle _bannerTitleShadowStyle;
         private GUIStyle _bannerSubStyle;
         private GUIStyle _payoutStyle;
         private bool _stylesReady;
@@ -325,6 +326,11 @@ namespace HamsterPusher.UI
                 normal = { textColor = Color.white }
             };
 
+            _bannerTitleShadowStyle = new GUIStyle(_bannerTitleStyle)
+            {
+                normal = { textColor = new Color(0.18f, 0.08f, 0.02f, 0.85f) }
+            };
+
             _bannerSubStyle = new GUIStyle(GUI.skin.label)
             {
                 fontSize = 17,
@@ -430,7 +436,7 @@ namespace HamsterPusher.UI
             Rect titleR = new Rect(r.x + 12f, r.y + 10f, r.width - 24f, r.height * 0.54f);
             Rect subR = new Rect(r.x + 12f, r.y + r.height * 0.54f, r.width - 24f, r.height * 0.36f);
 
-            GUI.Label(new Rect(titleR.x + 2f, titleR.y + 2f, titleR.width, titleR.height), _bannerTitle, _popupShadowStyle);
+            GUI.Label(new Rect(titleR.x + 2f, titleR.y + 2f, titleR.width, titleR.height), _bannerTitle, _bannerTitleShadowStyle);
             GUI.Label(titleR, _bannerTitle, _bannerTitleStyle);
             if (!string.IsNullOrEmpty(_bannerSub))
             {
