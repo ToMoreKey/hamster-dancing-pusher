@@ -65,7 +65,7 @@ namespace HamsterPusher.Editor
                 settings.codec = VideoCodec.H264;
                 settings.bitrateMode = VideoBitrateMode.Low;
                 settings.resizeMode = VideoResizeMode.HalfRes;
-                settings.aspectRatio = VideoTranscodeAspectRatio.NoScaling;
+                settings.spatialQuality = VideoSpatialQuality.MediumSpatialQuality;
                 importer.SetTargetSettings("Android", settings);
                 importer.SaveAndReimport();
                 updated++;
@@ -89,7 +89,6 @@ namespace HamsterPusher.Editor
             if (iconTex != null)
             {
                 PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { iconTex }, IconKind.Any);
-                PlayerSettings.SetIcons(NamedBuildTarget.Android, new[] { iconTex }, IconKind.Any);
             }
         }
 
