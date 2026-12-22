@@ -1,3 +1,4 @@
+using HamsterPusher.Core;
 using UnityEngine;
 using UnityEngine.Video;
 
@@ -63,6 +64,7 @@ namespace HamsterPusher.Lottery
         private bool _oneShotFinished = true;
         private bool _isPreparing;
 
+        public bool UseIllustrationMode { get; private set; }
         public override bool IsPlayingOneShotClip => _playingVideo && _isOneShot && !_oneShotFinished;
         public override bool HasOneShotClipFinished => !_playingVideo || !_isOneShot || _oneShotFinished;
         public override bool IsPreparingClip => _playingVideo && _isPreparing;
@@ -80,6 +82,22 @@ namespace HamsterPusher.Lottery
             SetMirrorBallActive(false);
             SetGoldMode(false);
             SetState(HamsterActorState.Idle);
+        }
+
+        private void Start()
+        {
+            var visualSettings = FindFirstObjectByType<VisualSettingsManager>();
+            if (visualSettings != null && visualSettings.UseIllustrationHamster != UseIllustrationMode)
+            {
+                SetIllustrationMode(visualSettings.UseIllustrationHamster);
+            }
+        }
+
+        public void SetIllustrationMode(bool useIllustration)
+        {
+            if (UseIllustrationMode == useIllustration) return;
+            UseIllustrationMode = useIllustration;
+            SetState(_state);
         }
 
         private void OnDestroy()
@@ -166,7 +184,7 @@ namespace HamsterPusher.Lottery
             SetGoldMode(isJpc);
 
             VideoClip clip = GetClipForState(newState);
-            if (clip != null && videoPlayer != null)
+            if (!UseIllustrationMode && clip != null && videoPlayer != null)
             {
                 _playingVideo = true;
                 bool loop = ShouldLoop(newState);
@@ -341,6 +359,30 @@ namespace HamsterPusher.Lottery
                 float sway = Mathf.Sin(beat * 0.5f) * 0.16f;
                 fallbackVisualRoot.localPosition = _fallbackOriginPos + new Vector3(sway, hop, 0f);
                 fallbackVisualRoot.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Sin(beat * 0.5f) * 9f);
+                fallbackVisualRoot.localScale = _fallbackOriginScale;
+            }
+            else if (_state == HamsterActorState.PoseJpc || _state == HamsterActorState.PoseBigWin)
+            {
+                float beat = _stateTime * 14f;
+                float hop = Mathf.Abs(Mathf.Sin(beat)) * 0.20f;
+                float pulse = 1.06f + Mathf.Sin(beat * 0.5f) * 0.06f;
+                fallbackVisualRoot.localPosition = _fallbackOriginPos + new Vector3(0f, hop, 0f);
+                fallbackVisualRoot.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(beat * 0.5f) * 11f);
+                fallbackVisualRoot.localScale = _fallbackOriginScale * pulse;
+            }
+            else if (_state == HamsterActorState.PoseMediumWin || _state == HamsterActorState.PoseSmallWin)
+            {
+                float hop = Mathf.Abs(Mathf.Sin(_stateTime * 8f)) * 0.10f;
+                fallbackVisualRoot.localPosition = _fallbackOriginPos + new Vector3(0f, hop, 0f);
+                fallbackVisualRoot.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(_stateTime * 6f) * 6f);
+                fallbackVisualRoot.localScale = _fallbackOriginScale * 1.04f;
+            }
+            else if (_state == HamsterActorState.PoseMiss)
+            {
+                float droop = Mathf.Sin(_stateTime * 2.5f) * 0.02f;
+                fallbackVisualRoot.localPosition = _fallbackOriginPos + new Vector3(0f, -0.05f + droop, 0f);
+                fallbackVisualRoot.localRotation = Quaternion.Euler(0f, 0f, -5f);
+                fallbackVisualRoot.localScale = _fallbackOriginScale * 0.94f;
             }
             else
             {

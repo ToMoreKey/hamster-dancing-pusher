@@ -19,6 +19,7 @@ namespace HamsterPusher.UI
         [SerializeField] private GameSessionState sessionState;
         [SerializeField] private ProceduralAudioManager audioManager;
         [SerializeField] private SaveDataManager saveDataManager;
+        [SerializeField] private VisualSettingsManager visualSettingsManager;
         [SerializeField] private JpcRushController jpcRushController;
         [SerializeField] private Camera mainCamera;
 
@@ -46,6 +47,8 @@ namespace HamsterPusher.UI
         private Texture2D _startBtnHoverTex;
         private Texture2D _recordBadgeTex;
         private Texture2D _smallBtnTex;
+        private Texture2D _modeActiveTex;
+        private Texture2D _modeInactiveTex;
         private readonly List<Texture2D> _generatedTextures = new List<Texture2D>();
 
         // Styles
@@ -56,6 +59,9 @@ namespace HamsterPusher.UI
         private GUIStyle _recordStyle;
         private GUIStyle _startBtnStyle;
         private GUIStyle _smallBtnStyle;
+        private GUIStyle _modeActiveBtnStyle;
+        private GUIStyle _modeInactiveBtnStyle;
+        private GUIStyle _modeLabelStyle;
         private GUIStyle _sparkleTextStyle;
         private bool _stylesReady;
 
@@ -230,6 +236,16 @@ namespace HamsterPusher.UI
                 new Color(1.00f, 0.90f, 0.74f, 0.95f),
                 choco, true);
 
+            _modeActiveTex = CreateCuteRoundedRectTexture(200, 46, 22, 4,
+                new Color(1.00f, 0.62f, 0.76f, 1f),
+                new Color(0.95f, 0.42f, 0.60f, 1f),
+                choco, true);
+
+            _modeInactiveTex = CreateCuteRoundedRectTexture(200, 46, 22, 4,
+                new Color(1.00f, 0.99f, 0.95f, 0.94f),
+                new Color(1.00f, 0.93f, 0.80f, 0.94f),
+                new Color(0.55f, 0.32f, 0.18f, 0.85f), false);
+
             // 4. Styles
             _titleMainStyle = new GUIStyle(GUI.skin.label)
             {
@@ -287,6 +303,34 @@ namespace HamsterPusher.UI
                 normal = { background = _smallBtnTex, textColor = choco },
                 hover = { background = _smallBtnTex, textColor = choco },
                 active = { background = _smallBtnTex, textColor = choco }
+            };
+
+            _modeActiveBtnStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = 17,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { background = _modeActiveTex, textColor = Color.white },
+                hover = { background = _modeActiveTex, textColor = Color.white },
+                active = { background = _modeActiveTex, textColor = Color.white }
+            };
+
+            _modeInactiveBtnStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = 16,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { background = _modeInactiveTex, textColor = choco },
+                hover = { background = _modeInactiveTex, textColor = choco },
+                active = { background = _modeInactiveTex, textColor = choco }
+            };
+
+            _modeLabelStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 15,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = choco }
             };
 
             _sparkleTextStyle = new GUIStyle(GUI.skin.label)
@@ -359,18 +403,60 @@ namespace HamsterPusher.UI
                 }
             }
 
-            // 5. Bottom record badge & puffy pill TAP TO START button
+            // 5. Bottom mode selector, record badge & puffy pill TAP TO START button
+            if (visualSettingsManager == null)
+            {
+                visualSettingsManager = FindFirstObjectByType<VisualSettingsManager>();
+            }
+
             float btnBaseW = 410f;
             float btnBaseH = 74f;
             float pulse = 1f + Mathf.Sin(t * 4.4f) * 0.035f;
             float btnW = btnBaseW * pulse;
             float btnH = btnBaseH * pulse;
-            float btnCenterY = vh - safeBottom - 68f;
+            float btnCenterY = vh - safeBottom - 62f;
+
+            // Hamster Visual Mode Toggle (Video vs Illustration)
+            if (visualSettingsManager != null)
+            {
+                bool isIllust = visualSettingsManager.UseIllustrationHamster;
+                float toggleW = 190f;
+                float toggleH = 44f;
+                float gap = 14f;
+                float pairW = toggleW * 2f + gap;
+                float pairX = (vw - pairW) * 0.5f;
+                float pairY = btnCenterY - 156f;
+
+                GUI.Label(new Rect((vw - 360f) * 0.5f, pairY - 24f, 360f, 22f), "ハムスター表示スタイル", _modeLabelStyle);
+
+                string videoLabel = !isIllust ? "★ 動画モード" : "動画モード";
+                string illustLabel = isIllust ? "★ イラストモード" : "イラストモード";
+
+                if (GUI.Button(new Rect(pairX, pairY, toggleW, toggleH), videoLabel, !isIllust ? _modeActiveBtnStyle : _modeInactiveBtnStyle))
+                {
+                    if (isIllust)
+                    {
+                        visualSettingsManager.SetUseIllustrationHamster(false);
+                        audioManager?.PlayChuckerHit();
+                        saveDataManager?.Save();
+                    }
+                }
+
+                if (GUI.Button(new Rect(pairX + toggleW + gap, pairY, toggleW, toggleH), illustLabel, isIllust ? _modeActiveBtnStyle : _modeInactiveBtnStyle))
+                {
+                    if (!isIllust)
+                    {
+                        visualSettingsManager.SetUseIllustrationHamster(true);
+                        audioManager?.PlayChuckerHit();
+                        saveDataManager?.Save();
+                    }
+                }
+            }
 
             if (sessionState != null)
             {
                 float recW = Mathf.Min(vw - 80f, 470f);
-                Rect recRect = new Rect((vw - recW) * 0.5f, btnCenterY - 92f, recW, 40f);
+                Rect recRect = new Rect((vw - recW) * 0.5f, btnCenterY - 96f, recW, 40f);
                 GUI.DrawTexture(recRect, _recordBadgeTex, ScaleMode.StretchToFill);
                 GUI.Label(recRect, $"コイン: {sessionState.PlayerCoins:N0}枚   ★   最高ラッシュ: {sessionState.BestRushStreak}連", _recordStyle);
             }

@@ -1,9 +1,12 @@
+using System;
+using HamsterPusher.Lottery;
 using UnityEngine;
 
 namespace HamsterPusher.Core
 {
     /// <summary>
-    /// メダルの金属反射（Metallic / Smoothness / ReflectionProbe）をリアルタイムに ON/OFF 切替する設定マネージャー。
+    /// メダルの金属反射（Metallic / Smoothness / ReflectionProbe）および
+    /// ハムスター表示モード（動画 / イラスト）をリアルタイムに切替する設定マネージャー。
     /// </summary>
     public class VisualSettingsManager : MonoBehaviour
     {
@@ -24,10 +27,16 @@ namespace HamsterPusher.Core
         private static readonly int SmoothnessId = Shader.PropertyToID("_Smoothness");
 
         public bool CoinReflectionEnabled { get; private set; } = true;
+        public bool UseIllustrationHamster { get; private set; } = false;
+
+        public event Action<bool> OnHamsterVisualModeChanged;
+
+        private VideoHamsterActor _cachedVideoActor;
 
         private void Awake()
         {
             ApplyCurrentSetting();
+            ApplyHamsterVisualMode();
         }
 
         public void SetCoinReflectionEnabled(bool enabled)
@@ -39,6 +48,31 @@ namespace HamsterPusher.Core
         public void ToggleCoinReflection()
         {
             SetCoinReflectionEnabled(!CoinReflectionEnabled);
+        }
+
+        public void SetUseIllustrationHamster(bool useIllustration)
+        {
+            UseIllustrationHamster = useIllustration;
+            ApplyHamsterVisualMode();
+            OnHamsterVisualModeChanged?.Invoke(UseIllustrationHamster);
+        }
+
+        public void ToggleHamsterVisualMode()
+        {
+            SetUseIllustrationHamster(!UseIllustrationHamster);
+        }
+
+        private void ApplyHamsterVisualMode()
+        {
+            if (_cachedVideoActor == null)
+            {
+                _cachedVideoActor = FindFirstObjectByType<VideoHamsterActor>();
+            }
+
+            if (_cachedVideoActor != null)
+            {
+                _cachedVideoActor.SetIllustrationMode(UseIllustrationHamster);
+            }
         }
 
         private void ApplyCurrentSetting()

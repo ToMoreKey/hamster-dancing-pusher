@@ -22,6 +22,7 @@ namespace HamsterPusher.Core
         public long lastSavedUtcTicks;
         public bool isMuted;
         public bool coinReflectionEnabled = true;
+        public bool useIllustrationHamster;
         public List<string> ownedShopItemIds = new List<string>();
         public string equippedLeftItemId = CageShopManager.DefaultLeftId;
         public string equippedRightItemId = CageShopManager.DefaultRightId;
@@ -130,6 +131,7 @@ namespace HamsterPusher.Core
                 if (visualSettingsManager != null)
                 {
                     visualSettingsManager.SetCoinReflectionEnabled(data.coinReflectionEnabled);
+                    visualSettingsManager.SetUseIllustrationHamster(data.useIllustrationHamster);
                 }
 
                 if (cageShopManager != null)
@@ -168,6 +170,7 @@ namespace HamsterPusher.Core
                     lastSavedUtcTicks = DateTime.UtcNow.Ticks,
                     isMuted = audioManager != null && audioManager.IsMuted,
                     coinReflectionEnabled = visualSettingsManager == null || visualSettingsManager.CoinReflectionEnabled,
+                    useIllustrationHamster = visualSettingsManager != null && visualSettingsManager.UseIllustrationHamster,
                     ownedShopItemIds = cageShopManager != null ? cageShopManager.ExportOwnedIds() : new List<string>(),
                     equippedLeftItemId = cageShopManager != null ? cageShopManager.EquippedLeftId : CageShopManager.DefaultLeftId,
                     equippedRightItemId = cageShopManager != null ? cageShopManager.EquippedRightId : CageShopManager.DefaultRightId,

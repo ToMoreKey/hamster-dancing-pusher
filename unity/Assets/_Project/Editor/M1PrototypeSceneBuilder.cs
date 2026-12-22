@@ -470,6 +470,7 @@ namespace HamsterPusher.Editor
             SetField(titleScreenController, "sessionState", sessionState);
             SetField(titleScreenController, "audioManager", audioManager);
             SetField(titleScreenController, "saveDataManager", saveDataManager);
+            SetField(titleScreenController, "visualSettingsManager", visualSettingsManager);
             SetField(titleScreenController, "jpcRushController", jpcRushController);
             SetField(titleScreenController, "mainCamera", cam);
             if (titleLogoTex != null)
