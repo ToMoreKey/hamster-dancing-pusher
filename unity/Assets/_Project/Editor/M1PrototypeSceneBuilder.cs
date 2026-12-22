@@ -778,6 +778,16 @@ namespace HamsterPusher.Editor
             CreateVisualBox($"SideCoverLid_{tag}_OuterSkirt", parent,
                 new Vector3(sign * 3.12f, -0.15f, -1.20f), new Vector3(0.14f, 1.30f, 2.78f), matWall);
 
+            // Physical guard wall above y = 0.35 so coins on the 2nd tier pusher never spill sideways,
+            // while keeping y = 0.0 .. 0.35 open as the hidden side-out loss slit on the bottom base table.
+            var tier2Guard = CreateBox($"SideGuard_{tag}_Tier2", parent,
+                new Vector3(sign * 2.12f, 0.72f, -1.20f), new Vector3(0.16f, 0.74f, 2.78f),
+                matWall, pmStage, LayerStage);
+            var guardMr = tier2Guard.GetComponent<MeshRenderer>();
+            if (guardMr != null) Object.DestroyImmediate(guardMr);
+            var guardMf = tier2Guard.GetComponent<MeshFilter>();
+            if (guardMf != null) Object.DestroyImmediate(guardMf);
+
             // Decorative embedded LED lamps along the top of the side cover (arcade cabinet look)
             for (int i = 0; i < 4; i++)
             {
