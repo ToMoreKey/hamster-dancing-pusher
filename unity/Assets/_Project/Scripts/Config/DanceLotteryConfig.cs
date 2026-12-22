@@ -88,7 +88,7 @@ namespace HamsterPusher.Config
                     SeedColor = Random.value < 0.35f ? ReserveSeedColor.Rainbow : ReserveSeedColor.Red,
                     PayoutCoins = bigWinCoins,
                     CostumeLevel = 2,
-                    PoseLabel = $"大当たり！バック転 (+{bigWinCoins}枚)"
+                    PoseLabel = $"大当たり！空中くるりんジャンプ (+{bigWinCoins}枚)"
                 },
                 DanceOutcomeType.JpcTrigger => new LotteryTicket
                 {
@@ -96,7 +96,7 @@ namespace HamsterPusher.Config
                     SeedColor = ReserveSeedColor.Rainbow,
                     PayoutCoins = jpcPlaceholderCoins,
                     CostumeLevel = 2,
-                    PoseLabel = $"JPC突入！黄金ポーズ (+{jpcPlaceholderCoins}枚・仮)"
+                    PoseLabel = "JPC突入！収穫ラッシュ！"
                 },
                 _ => new LotteryTicket
                 {
