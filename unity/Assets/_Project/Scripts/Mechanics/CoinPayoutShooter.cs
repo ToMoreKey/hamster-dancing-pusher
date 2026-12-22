@@ -31,7 +31,7 @@ namespace HamsterPusher.Mechanics
         {
             if (highValueCoinCount <= 0) return;
             _pendingHighValueCoins += highValueCoinCount;
-            int valueEach = config != null ? config.highValueCoinMultiplier : 10;
+            int valueEach = config != null ? config.highValueCoinValue : 10;
             GameplayJuiceManager.Instance?.AddPayoutCountup(highValueCoinCount * valueEach);
         }
 
