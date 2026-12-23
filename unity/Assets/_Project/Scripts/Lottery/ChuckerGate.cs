@@ -29,7 +29,7 @@ namespace HamsterPusher.Lottery
             if (sessionState == null) return;
 
             LotteryTicket ticket = lotteryConfig != null
-                ? lotteryConfig.RollTicket()
+                ? lotteryConfig.RollTicket(sessionState.IsFeverActive)
                 : new LotteryTicket
                 {
                     Outcome = DanceOutcomeType.SmallWin,

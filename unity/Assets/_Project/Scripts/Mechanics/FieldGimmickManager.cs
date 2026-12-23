@@ -92,8 +92,8 @@ namespace HamsterPusher.Mechanics
                 _insertCounterForBall += delta;
 
                 var shop = FindFirstObjectByType<CageShopManager>();
-                float speedMult = shop != null ? shop.BallSpawnSpeedMultiplier : 1f;
-                int effectiveThreshold = Mathf.Max(8, Mathf.RoundToInt(config.insertsPerBallDrop / speedMult));
+                float speedMult = (shop != null ? shop.BallSpawnSpeedMultiplier : 1f) * (sessionState.IsFeverActive ? 1.5f : 1f);
+                int effectiveThreshold = Mathf.Max(6, Mathf.RoundToInt(config.insertsPerBallDrop / speedMult));
 
                 if (_insertCounterForBall >= effectiveThreshold)
                 {

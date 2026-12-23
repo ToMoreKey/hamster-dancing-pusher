@@ -11,7 +11,9 @@ namespace HamsterPusher.Core
         TotalWonCoins,
         TotalDancesCompleted,
         TotalJpcTriggered,
-        BestRushStreak
+        BestRushStreak,
+        ShopPurchasedCount,
+        HamsterRank
     }
 
     public readonly struct MissionDefinition
@@ -43,15 +45,27 @@ namespace HamsterPusher.Core
 
         private static readonly MissionDefinition[] Definitions =
         {
-            new MissionDefinition("ins_50",   "コインを50枚投入しよう",         MissionMetric.TotalInsertedCoins,   50,   50),
-            new MissionDefinition("ins_300",  "コインを300枚投入しよう",        MissionMetric.TotalInsertedCoins,  300,  150),
-            new MissionDefinition("win_100",  "コインを100枚獲得しよう",        MissionMetric.TotalWonCoins,       100,   80),
-            new MissionDefinition("win_500",  "コインを500枚獲得しよう",        MissionMetric.TotalWonCoins,       500,  250),
-            new MissionDefinition("dan_10",   "ハムダンスを10回見よう",         MissionMetric.TotalDancesCompleted, 10,  100),
-            new MissionDefinition("dan_50",   "ハムダンスを50回見よう",         MissionMetric.TotalDancesCompleted, 50,  300),
-            new MissionDefinition("jpc_1",    "収穫ラッシュに1回突入しよう",    MissionMetric.TotalJpcTriggered,     1,  150),
-            new MissionDefinition("rush_5",   "収穫ラッシュで5連達成しよう",    MissionMetric.BestRushStreak,        5,  500),
+            new MissionDefinition("ins_50",   "コインを50枚投入しよう",           MissionMetric.TotalInsertedCoins,    50,   50),
+            new MissionDefinition("ins_300",  "コインを300枚投入しよう",          MissionMetric.TotalInsertedCoins,   300,  150),
+            new MissionDefinition("ins_1000", "コインを1,000枚投入しよう",        MissionMetric.TotalInsertedCoins,  1000,  400),
+            new MissionDefinition("win_100",  "コインを100枚獲得しよう",          MissionMetric.TotalWonCoins,        100,   80),
+            new MissionDefinition("win_500",  "コインを500枚獲得しよう",          MissionMetric.TotalWonCoins,        500,  250),
+            new MissionDefinition("win_1500", "コインを1,500枚獲得しよう",        MissionMetric.TotalWonCoins,       1500,  600),
+            new MissionDefinition("win_5000", "コインを5,000枚獲得しよう",        MissionMetric.TotalWonCoins,       5000, 1500),
+            new MissionDefinition("dan_10",   "ハムダンスを10回見よう",           MissionMetric.TotalDancesCompleted,  10,  100),
+            new MissionDefinition("dan_50",   "ハムダンスを50回見よう",           MissionMetric.TotalDancesCompleted,  50,  300),
+            new MissionDefinition("dan_100",  "ハムダンスを100回見よう",          MissionMetric.TotalDancesCompleted, 100,  700),
+            new MissionDefinition("jpc_1",    "収穫ラッシュに1回突入しよう",      MissionMetric.TotalJpcTriggered,      1,  150),
+            new MissionDefinition("jpc_5",    "収穫ラッシュに5回突入しよう",      MissionMetric.TotalJpcTriggered,      5,  500),
+            new MissionDefinition("rush_5",   "収穫ラッシュで5連達成しよう",      MissionMetric.BestRushStreak,         5,  500),
+            new MissionDefinition("rush_10",  "収穫ラッシュで10連達成しよう",     MissionMetric.BestRushStreak,        10, 1200),
+            new MissionDefinition("shop_3",   "ショップで3個購入しよう",          MissionMetric.ShopPurchasedCount,     3,  350),
+            new MissionDefinition("shop_10",  "ショップで10個購入しよう",         MissionMetric.ShopPurchasedCount,    10, 1500),
+            new MissionDefinition("rank_5",   "なかよしランクLv.5に到達しよう",   MissionMetric.HamsterRank,            5,  400),
+            new MissionDefinition("rank_10",  "伝説のハム王(Lv.10)に到達しよう",  MissionMetric.HamsterRank,           10, 2000),
         };
+
+        private CageShopManager _cachedShop;
 
         private readonly HashSet<string> _claimedIds = new HashSet<string>();
         private readonly HashSet<string> _notifiedIds = new HashSet<string>();
@@ -85,6 +99,11 @@ namespace HamsterPusher.Core
         public int GetCurrentValue(MissionMetric metric)
         {
             if (sessionState == null) return 0;
+            if (metric == MissionMetric.ShopPurchasedCount)
+            {
+                if (_cachedShop == null) _cachedShop = FindFirstObjectByType<CageShopManager>();
+                return _cachedShop != null ? _cachedShop.PurchasedItemCount : 0;
+            }
             return metric switch
             {
                 MissionMetric.TotalInsertedCoins => sessionState.TotalInsertedCoins,
@@ -92,6 +111,7 @@ namespace HamsterPusher.Core
                 MissionMetric.TotalDancesCompleted => sessionState.TotalDancesCompleted,
                 MissionMetric.TotalJpcTriggered => sessionState.TotalJpcTriggered,
                 MissionMetric.BestRushStreak => sessionState.BestRushStreak,
+                MissionMetric.HamsterRank => sessionState.HamsterRank,
                 _ => 0
             };
         }

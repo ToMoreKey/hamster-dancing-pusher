@@ -646,6 +646,10 @@ namespace HamsterPusher.UI
                 StartGame();
             }
 
+            // Bottom-right version badge for easy APK version verification on device
+            Rect verRect = new Rect(vw - safeRight - 130f, vh - safeBottom - 24f, 130f, 24f);
+            GUI.Label(verRect, $"v{Application.version}", _galleryRowSubStyle);
+
             GUI.color = prevColor;
             GUI.matrix = prevMatrix;
         }

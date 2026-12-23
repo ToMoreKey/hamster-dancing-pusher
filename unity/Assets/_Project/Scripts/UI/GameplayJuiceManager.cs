@@ -44,6 +44,17 @@ namespace HamsterPusher.UI
 
         private readonly List<CoinPopup> _popups = new List<CoinPopup>(MaxPopups);
 
+        private struct TapRipple
+        {
+            public float GuiX;
+            public float GuiY;
+            public float Age;
+            public float Duration;
+        }
+
+        private readonly List<TapRipple> _ripples = new List<TapRipple>(16);
+        private Texture2D _rippleTex;
+
         // Combo tracking
         private int _comboCount;
         private float _comboTimer;
@@ -94,6 +105,21 @@ namespace HamsterPusher.UI
             if (_bannerTex != null) Destroy(_bannerTex);
             if (_comboTex != null) Destroy(_comboTex);
             if (_payoutTex != null) Destroy(_payoutTex);
+            if (_rippleTex != null) Destroy(_rippleTex);
+        }
+
+        public void SpawnTapRipple(Vector2 screenPos)
+        {
+            if (TitleScreenController.IsTitleScreenOpen) return;
+            float uiScale = Screen.height / VirtualHeight;
+            if (_ripples.Count >= 16) _ripples.RemoveAt(0);
+            _ripples.Add(new TapRipple
+            {
+                GuiX = screenPos.x / uiScale,
+                GuiY = (Screen.height - screenPos.y) / uiScale,
+                Age = 0f,
+                Duration = 0.36f
+            });
         }
 
         public void SetVibrationEnabled(bool enabled)
@@ -231,6 +257,15 @@ namespace HamsterPusher.UI
                 }
             }
 
+            // Update tap ripples
+            for (int i = _ripples.Count - 1; i >= 0; i--)
+            {
+                var r = _ripples[i];
+                r.Age += dt;
+                if (r.Age >= r.Duration) _ripples.RemoveAt(i);
+                else _ripples[i] = r;
+            }
+
             // Update combo
             if (_comboTimer > 0f)
             {
@@ -300,6 +335,7 @@ namespace HamsterPusher.UI
             _bannerTex = MakePillTex(480, 96, 32, 5, Color.white, new Color(0.28f, 0.14f, 0.06f, 0.95f));
             _comboTex = MakePillTex(200, 56, 24, 4, new Color(1.0f, 0.58f, 0.14f, 0.95f), new Color(0.32f, 0.15f, 0.05f, 0.95f));
             _payoutTex = MakePillTex(280, 52, 22, 4, new Color(1.0f, 0.85f, 0.18f, 0.96f), new Color(0.32f, 0.15f, 0.05f, 0.95f));
+            _rippleTex = MakeRingTex(96);
 
             _popupStyle = new GUIStyle(GUI.skin.label)
             {
@@ -368,6 +404,18 @@ namespace HamsterPusher.UI
             Matrix4x4 prevMatrix = GUI.matrix;
             Color prevColor = GUI.color;
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
+
+            // 0. Tap ripple rings (visual confirmation of coin launch taps)
+            for (int i = 0; i < _ripples.Count; i++)
+            {
+                var rp = _ripples[i];
+                float norm = Mathf.Clamp01(rp.Age / rp.Duration);
+                float sz = Mathf.Lerp(26f, 92f, norm);
+                float alpha = (1f - norm) * 0.72f;
+                GUI.color = new Color(1f, 0.92f, 0.45f, alpha);
+                GUI.DrawTexture(new Rect(rp.GuiX - sz * 0.5f, rp.GuiY - sz * 0.5f, sz, sz), _rippleTex);
+            }
+            GUI.color = Color.white;
 
             // 1. Floating coin win popups
             for (int i = 0; i < _popups.Count; i++)
@@ -480,6 +528,26 @@ namespace HamsterPusher.UI
                 BannerTheme.Mission => new Color(0.32f, 0.80f, 0.46f, 0.96f),
                 _ => new Color(0.95f, 0.65f, 0.20f, 0.96f)
             };
+        }
+
+        private static Texture2D MakeRingTex(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            float half = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x - half) / half;
+                    float dy = (y - half) / half;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ring = 1f - Mathf.Abs(r - 0.78f) * 6.5f;
+                    float a = Mathf.Clamp01(ring);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+            }
+            tex.Apply();
+            return tex;
         }
 
         private static Texture2D MakePillTex(int w, int h, int radius, int border, Color fill, Color borderCol)

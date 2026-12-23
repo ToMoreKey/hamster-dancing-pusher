@@ -35,22 +35,28 @@ namespace HamsterPusher.Config
         [Min(1f)] public float mediumVideoMaxWait = 7.0f;
         [Min(1f)] public float bigVideoMaxWait = 10.5f;
 
-        public LotteryTicket RollTicket()
+        public LotteryTicket RollTicket(bool feverBoost = false)
         {
-            int total = missWeight + smallWinWeight + mediumWinWeight + bigWinWeight + jpcTriggerWeight;
+            int effMiss = feverBoost ? Mathf.Max(1, missWeight / 2) : missWeight;
+            int effSmall = smallWinWeight;
+            int effMed = feverBoost ? Mathf.RoundToInt(mediumWinWeight * 1.7f) : mediumWinWeight;
+            int effBig = feverBoost ? Mathf.RoundToInt(bigWinWeight * 2.0f) : bigWinWeight;
+            int effJpc = feverBoost ? Mathf.RoundToInt(jpcTriggerWeight * 2.2f) : jpcTriggerWeight;
+
+            int total = effMiss + effSmall + effMed + effBig + effJpc;
             if (total <= 0)
             {
                 return CreateTicket(DanceOutcomeType.SmallWin);
             }
 
             int roll = Random.Range(0, total);
-            if (roll < missWeight) return CreateTicket(DanceOutcomeType.Miss);
-            roll -= missWeight;
-            if (roll < smallWinWeight) return CreateTicket(DanceOutcomeType.SmallWin);
-            roll -= smallWinWeight;
-            if (roll < mediumWinWeight) return CreateTicket(DanceOutcomeType.MediumWin);
-            roll -= mediumWinWeight;
-            if (roll < bigWinWeight) return CreateTicket(DanceOutcomeType.BigWin);
+            if (roll < effMiss) return CreateTicket(DanceOutcomeType.Miss);
+            roll -= effMiss;
+            if (roll < effSmall) return CreateTicket(DanceOutcomeType.SmallWin);
+            roll -= effSmall;
+            if (roll < effMed) return CreateTicket(DanceOutcomeType.MediumWin);
+            roll -= effMed;
+            if (roll < effBig) return CreateTicket(DanceOutcomeType.BigWin);
             return CreateTicket(DanceOutcomeType.JpcTrigger);
         }
 

@@ -47,6 +47,8 @@ namespace HamsterPusher.Mechanics
             if (TitleScreenController.IsTitleScreenOpen) return;
 
             bool wantsFire = false;
+            bool hasPointerPos = false;
+            Vector2 pointerScreenPos = Vector2.zero;
             var pointer = Pointer.current;
 
             if (pointer != null && pointer.press.isPressed)
@@ -55,6 +57,8 @@ namespace HamsterPusher.Mechanics
                 if (!IsBlockedByUi(screenPos))
                 {
                     wantsFire = true;
+                    hasPointerPos = true;
+                    pointerScreenPos = screenPos;
                 }
             }
 
@@ -66,6 +70,10 @@ namespace HamsterPusher.Mechanics
 
             if (wantsFire && Time.time >= _nextLaunchTime)
             {
+                if (hasPointerPos)
+                {
+                    GameplayJuiceManager.Instance?.SpawnTapRipple(pointerScreenPos);
+                }
                 TryLaunchCoin();
             }
         }

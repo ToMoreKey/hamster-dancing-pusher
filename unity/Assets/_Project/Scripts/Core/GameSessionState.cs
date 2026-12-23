@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using HamsterPusher.Audio;
 using HamsterPusher.Lottery;
+using HamsterPusher.UI;
 using UnityEngine;
 
 namespace HamsterPusher.Core
@@ -28,6 +30,40 @@ namespace HamsterPusher.Core
         public int TotalJpcTriggered { get; private set; }
         public int BestRushStreak { get; private set; }
         public int CollectedBalls { get; private set; }
+
+        // ひまわりフィーバータイム（35枚獲得ごとに30秒間確変！）
+        public const float FeverDurationSeconds = 30f;
+        private const int CoinsPerFever = 35;
+        private int _feverCoinAccum;
+        private ProceduralAudioManager _cachedAudio;
+
+        public float FeverTimeRemaining { get; private set; }
+        public bool IsFeverActive => FeverTimeRemaining > 0f;
+        public float FeverGaugeProgress01 => IsFeverActive
+            ? Mathf.Clamp01(FeverTimeRemaining / FeverDurationSeconds)
+            : Mathf.Clamp01(_feverCoinAccum / (float)CoinsPerFever);
+
+        private void Update()
+        {
+            if (FeverTimeRemaining > 0f)
+            {
+                FeverTimeRemaining = Mathf.Max(0f, FeverTimeRemaining - Time.deltaTime);
+            }
+        }
+
+        public void TriggerFeverTime(float duration = FeverDurationSeconds)
+        {
+            bool wasActive = IsFeverActive;
+            FeverTimeRemaining = Mathf.Max(FeverTimeRemaining, duration);
+            _feverCoinAccum = 0;
+            if (!wasActive)
+            {
+                if (_cachedAudio == null) _cachedAudio = FindFirstObjectByType<ProceduralAudioManager>();
+                _cachedAudio?.PlayJpcStart();
+                GameplayJuiceManager.Instance?.ShowBanner("★ ひまわりフィーバー突入！！ ★", "30秒間 当たり期待度＆ボール出現UP！！", BannerTheme.Jpc, 2.3f);
+            }
+            OnStateChanged?.Invoke();
+        }
 
         // なかよし度（ハムスターランク Lv.1〜10）
         private static readonly int[] RankExpThresholds = { 0, 120, 320, 650, 1150, 1850, 2800, 4100, 5800, 8000 };
@@ -115,6 +151,16 @@ namespace HamsterPusher.Core
 
             PlayerCoins += amount;
             TotalWonCoins += amount;
+
+            if (!IsFeverActive && !TitleScreenController.IsTitleScreenOpen)
+            {
+                _feverCoinAccum += amount;
+                if (_feverCoinAccum >= CoinsPerFever)
+                {
+                    TriggerFeverTime();
+                }
+            }
+
             OnStateChanged?.Invoke();
         }
 

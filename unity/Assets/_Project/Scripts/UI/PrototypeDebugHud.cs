@@ -46,6 +46,10 @@ namespace HamsterPusher.UI
         private bool _showDebugPanel;
         private ActiveModal _activeModal = ActiveModal.None;
         private Vector2 _missionScroll;
+        private Vector2 _shopScrollLeft;
+        private Vector2 _shopScrollRight;
+        private Vector2 _shopScrollTheme;
+        private float _resetConfirmTimer;
         private float _fpsTimer;
         private int _fpsFrames;
         private float _currentFps = 60f;
@@ -105,6 +109,10 @@ namespace HamsterPusher.UI
 
         private void Update()
         {
+            if (_resetConfirmTimer > 0f)
+            {
+                _resetConfirmTimer = Mathf.Max(0f, _resetConfirmTimer - Time.unscaledDeltaTime);
+            }
             _fpsFrames++;
             _fpsTimer += Time.unscaledDeltaTime;
             if (_fpsTimer >= 0.5f)
@@ -325,7 +333,7 @@ namespace HamsterPusher.UI
             GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(uiScale, uiScale, 1f));
 
             float panelW = Mathf.Clamp(vw * 0.26f, 310f, 360f);
-            float leftH = _showDebugPanel ? 515f : 312f;
+            float leftH = _showDebugPanel ? 548f : 348f;
             float rightH = _showDebugPanel ? 590f : 326f;
 
             _leftPanelRect = new Rect(safeLeft, safeTop, panelW, leftH);
@@ -382,6 +390,22 @@ namespace HamsterPusher.UI
                 GUILayout.Space(4);
                 GUILayout.Label($"BALLS (7個で即JPC!): {sessionState.CollectedBalls} / {reqBalls}", _labelStyle);
                 DrawBallGaugeRow(sessionState.CollectedBalls, reqBalls);
+
+                // ひまわりフィーバーゲージ
+                GUILayout.Space(4);
+                string feverLabel = sessionState.IsFeverActive
+                    ? $"★ FEVER TIME! 残り {Mathf.CeilToInt(sessionState.FeverTimeRemaining)}秒 ★"
+                    : $"FEVER ゲージ ({Mathf.RoundToInt(sessionState.FeverGaugeProgress01 * 100f)}%)";
+                GUILayout.Label(feverLabel, _smallGoldStyle);
+                Rect fBar = GUILayoutUtility.GetRect(10f, 8f, GUILayout.ExpandWidth(true));
+                GUI.DrawTexture(fBar, _barBgTex);
+                Color prevCol = GUI.color;
+                if (sessionState.IsFeverActive)
+                {
+                    GUI.color = Color.HSVToRGB(Mathf.Repeat(Time.time * 0.9f, 1f), 0.85f, 1f);
+                }
+                GUI.DrawTexture(new Rect(fBar.x, fBar.y, fBar.width * sessionState.FeverGaugeProgress01, fBar.height), _barFillTex);
+                GUI.color = prevCol;
             }
 
             GUILayout.Space(6);
@@ -581,7 +605,20 @@ namespace HamsterPusher.UI
 
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("Refill +200", _buttonStyle, GUILayout.Height(28))) sessionState?.AddDebugCoins(200);
-                if (GUILayout.Button("Reset Save", _buttonStyle, GUILayout.Height(28))) saveDataManager?.ResetSaveData();
+                string resetLabel = _resetConfirmTimer > 0f ? "本当にリセット?" : "Reset Save";
+                GUIStyle resetStyle = _resetConfirmTimer > 0f ? _pinkButtonStyle : _buttonStyle;
+                if (GUILayout.Button(resetLabel, resetStyle, GUILayout.Height(28)))
+                {
+                    if (_resetConfirmTimer > 0f)
+                    {
+                        _resetConfirmTimer = 0f;
+                        saveDataManager?.ResetSaveData();
+                    }
+                    else
+                    {
+                        _resetConfirmTimer = 3.0f;
+                    }
+                }
                 GUILayout.EndHorizontal();
             }
 
@@ -666,8 +703,8 @@ namespace HamsterPusher.UI
 
         private void DrawShopModal(float vw, float vh, float safeLeft, float safeRight, float safeTop, float safeBottom)
         {
-            float modalW = Mathf.Min(vw - safeLeft - safeRight - 40f, 800f);
-            float modalH = Mathf.Min(vh - safeTop - safeBottom - 56f, 450f);
+            float modalW = Mathf.Min(vw - safeLeft - safeRight - 36f, 860f);
+            float modalH = Mathf.Min(vh - safeTop - safeBottom - 44f, 520f);
             _shopModalRect = new Rect((vw - modalW) * 0.5f, (vh - modalH) * 0.5f, modalW, modalH);
 
             GUI.DrawTexture(_shopModalRect, _creamModalTex, ScaleMode.StretchToFill);
@@ -677,7 +714,7 @@ namespace HamsterPusher.UI
 
             GUILayout.BeginHorizontal();
             int coins = sessionState != null ? sessionState.PlayerCoins : 0;
-            GUILayout.Label($"★ ハムのケージショップ   所持コイン: {coins:N0} 枚", _modalHeaderStyle);
+            GUILayout.Label($"★ ハムのケージショップ（全30種）   所持コイン: {coins:N0} 枚", _modalHeaderStyle);
             if (GUILayout.Button("閉じる ×", _creamButtonStyle, GUILayout.Width(104), GUILayout.Height(34)))
             {
                 CloseActiveModal();
@@ -687,17 +724,17 @@ namespace HamsterPusher.UI
             GUILayout.Space(8);
 
             GUILayout.BeginHorizontal();
-            DrawShopColumn("左アイテム", CageItemSlot.LeftDecor, coins);
+            DrawShopColumn("左アイテム (10)", CageItemSlot.LeftDecor, coins, ref _shopScrollLeft);
             GUILayout.Space(8);
-            DrawShopColumn("右アイテム", CageItemSlot.RightDecor, coins);
+            DrawShopColumn("右アイテム (10)", CageItemSlot.RightDecor, coins, ref _shopScrollRight);
             GUILayout.Space(8);
-            DrawShopColumn("ステージテーマ", CageItemSlot.StageTheme, coins);
+            DrawShopColumn("ステージテーマ (10)", CageItemSlot.StageTheme, coins, ref _shopScrollTheme);
             GUILayout.EndHorizontal();
 
             GUILayout.EndArea();
         }
 
-        private void DrawShopColumn(string title, CageItemSlot slot, int playerCoins)
+        private void DrawShopColumn(string title, CageItemSlot slot, int playerCoins, ref Vector2 scrollPos)
         {
             var colStyle = new GUIStyle(GUI.skin.box)
             {
@@ -710,6 +747,7 @@ namespace HamsterPusher.UI
             GUILayout.Label(title, _modalTitleStyle);
             GUILayout.Space(6);
 
+            scrollPos = GUILayout.BeginScrollView(scrollPos);
             var catalog = cageShopManager.Catalog;
             for (int i = 0; i < catalog.Count; i++)
             {
@@ -749,6 +787,7 @@ namespace HamsterPusher.UI
                 GUI.enabled = true;
                 GUILayout.Space(4);
             }
+            GUILayout.EndScrollView();
 
             GUILayout.EndVertical();
         }
