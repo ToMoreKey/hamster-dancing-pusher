@@ -50,6 +50,7 @@ namespace HamsterPusher.UI
         private Vector2 _shopScrollRight;
         private Vector2 _shopScrollTheme;
         private float _resetConfirmTimer;
+        private float _quitConfirmTimer;
         private float _fpsTimer;
         private int _fpsFrames;
         private float _currentFps = 60f;
@@ -112,6 +113,10 @@ namespace HamsterPusher.UI
             if (_resetConfirmTimer > 0f)
             {
                 _resetConfirmTimer = Mathf.Max(0f, _resetConfirmTimer - Time.unscaledDeltaTime);
+            }
+            if (_quitConfirmTimer > 0f)
+            {
+                _quitConfirmTimer = Mathf.Max(0f, _quitConfirmTimer - Time.unscaledDeltaTime);
             }
             _fpsFrames++;
             _fpsTimer += Time.unscaledDeltaTime;
@@ -334,7 +339,7 @@ namespace HamsterPusher.UI
 
             float panelW = Mathf.Clamp(vw * 0.26f, 310f, 360f);
             float leftH = _showDebugPanel ? 548f : 348f;
-            float rightH = _showDebugPanel ? 590f : 326f;
+            float rightH = _showDebugPanel ? 626f : 362f;
 
             _leftPanelRect = new Rect(safeLeft, safeTop, panelW, leftH);
             _rightPanelRect = new Rect(vw - panelW - safeRight, safeTop, panelW, rightH);
@@ -501,7 +506,7 @@ namespace HamsterPusher.UI
             }
             GUILayout.EndHorizontal();
 
-            // Row 2: Reflection / DEBUG / TITLE
+            // Row 2: Reflection / DEBUG
             GUILayout.Space(3);
             GUILayout.BeginHorizontal();
             if (visualSettingsManager != null)
@@ -516,17 +521,6 @@ namespace HamsterPusher.UI
             if (GUILayout.Button(_showDebugPanel ? "DEBUG ▲" : "DEBUG ▼", _buttonStyle, GUILayout.Height(28)))
             {
                 _showDebugPanel = !_showDebugPanel;
-            }
-            if (titleScreenController != null)
-            {
-                bool canReturn = jpcRushController == null || !jpcRushController.IsRushActive;
-                GUI.enabled = canReturn;
-                if (GUILayout.Button("TITLE", _buttonStyle, GUILayout.Width(62), GUILayout.Height(28)))
-                {
-                    CloseActiveModal();
-                    titleScreenController.ReturnToTitle();
-                }
-                GUI.enabled = true;
             }
             GUILayout.EndHorizontal();
 
@@ -565,12 +559,43 @@ namespace HamsterPusher.UI
                     : $"救済補給 準備中 ({Mathf.CeilToInt(recoveryManager.RescueCooldownRemaining)}s)";
 
                 GUI.enabled = canRescue;
-                if (GUILayout.Button(rescueText, _buttonStyle, GUILayout.Height(32)))
+                if (GUILayout.Button(rescueText, _buttonStyle, GUILayout.Height(30)))
                 {
                     recoveryManager.RequestRescueSupply();
                 }
                 GUI.enabled = true;
             }
+
+            // Row 4: Return to Title / Quit Game (easy to tap on fullscreen Android)
+            GUILayout.Space(6);
+            GUILayout.BeginHorizontal();
+            if (titleScreenController != null)
+            {
+                bool canReturn = jpcRushController == null || !jpcRushController.IsRushActive;
+                GUI.enabled = canReturn;
+                if (GUILayout.Button("タイトルへ戻る", _buttonStyle, GUILayout.Height(32)))
+                {
+                    CloseActiveModal();
+                    _quitConfirmTimer = 0f;
+                    titleScreenController.ReturnToTitle();
+                }
+                GUI.enabled = true;
+            }
+            string quitLabel = _quitConfirmTimer > 0f ? "本当に終了?" : "ゲーム終了";
+            GUIStyle quitStyle = _quitConfirmTimer > 0f ? _pinkButtonStyle : _buttonStyle;
+            if (GUILayout.Button(quitLabel, quitStyle, GUILayout.Height(32)))
+            {
+                if (_quitConfirmTimer > 0f)
+                {
+                    _quitConfirmTimer = 0f;
+                    QuitApplicationSafe();
+                }
+                else
+                {
+                    _quitConfirmTimer = 3.0f;
+                }
+            }
+            GUILayout.EndHorizontal();
 
             if (_showDebugPanel)
             {
@@ -800,6 +825,17 @@ namespace HamsterPusher.UI
         private void CloseActiveModal()
         {
             _activeModal = ActiveModal.None;
+        }
+
+        private void QuitApplicationSafe()
+        {
+            saveDataManager?.Save();
+            Time.timeScale = 1f;
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         private void DrawMissionModal(float vw, float vh, float safeLeft, float safeRight, float safeTop, float safeBottom)

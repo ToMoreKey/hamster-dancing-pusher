@@ -42,6 +42,7 @@ namespace HamsterPusher.UI
         private bool _isFadingOut;
         private bool _isGalleryOpen;
         private bool _isHowToOpen;
+        private float _quitConfirmTimer;
         private Vector2 _howToScroll;
         private int _selectedGalleryIndex = 0;
         private string _galleryPreviewLabel = "下のボタンからポーズを選んで鑑賞できます♪";
@@ -208,6 +209,11 @@ namespace HamsterPusher.UI
 
         private void Update()
         {
+            if (_quitConfirmTimer > 0f)
+            {
+                _quitConfirmTimer = Mathf.Max(0f, _quitConfirmTimer - Time.unscaledDeltaTime);
+            }
+
             if (_isFadingOut)
             {
                 _fadeAlpha = Mathf.MoveTowards(_fadeAlpha, 0f, Time.unscaledDeltaTime / FadeDuration);
@@ -541,12 +547,35 @@ namespace HamsterPusher.UI
                 DrawCuteLogoBanner(logoRect);
             }
 
-            // 4. Top-left "How to Play" button & Top-right Gallery, BGM, SE buttons
+            // 4. Top-left "How to Play" & "Quit" buttons + Top-right Gallery, BGM, SE buttons
             if (GUI.Button(new Rect(safeLeft, safeTop + 6f, 148f, 38f), "？ あそびかた", _smallBtnStyle))
             {
                 _isHowToOpen = true;
+                _quitConfirmTimer = 0f;
                 _howToScroll = Vector2.zero;
                 audioManager?.PlayChuckerHit();
+            }
+
+            string quitTitleLabel = _quitConfirmTimer > 0f ? "本当に終了？" : "× 終了";
+            GUIStyle quitTitleStyle = _quitConfirmTimer > 0f ? _modeActiveBtnStyle : _smallBtnStyle;
+            if (GUI.Button(new Rect(safeLeft + 156f, safeTop + 6f, 128f, 38f), quitTitleLabel, quitTitleStyle))
+            {
+                if (_quitConfirmTimer > 0f)
+                {
+                    _quitConfirmTimer = 0f;
+                    saveDataManager?.Save();
+                    Time.timeScale = 1f;
+#if UNITY_EDITOR
+                    UnityEditor.EditorApplication.isPlaying = false;
+#else
+                    Application.Quit();
+#endif
+                }
+                else
+                {
+                    _quitConfirmTimer = 3.0f;
+                    audioManager?.PlayChuckerHit();
+                }
             }
 
             if (danceGalleryManager == null) danceGalleryManager = FindFirstObjectByType<DanceGalleryManager>();
